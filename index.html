@@ -115,6 +115,17 @@ tr.rev{background:#fffdf9}
 .range input[type=range]{accent-color:var(--accent)}
 .pill{font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);padding:2px 8px;border-radius:20px}
 
+/* quick link chips */
+.lchip{display:inline-flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px 9px 13px;box-shadow:var(--shadow);transition:.12s;max-width:100%}
+.lchip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.lchip a{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font-weight:600;font-size:13px;min-width:0}
+.lchip a:hover{color:var(--accent-ink)}
+.lchip .fav{width:24px;height:24px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none;text-transform:uppercase}
+.lchip .ltxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.lchip .lacts{display:flex;align-items:center;gap:2px;flex:none}
+.lchip .iconbtn{border:0;background:transparent;color:var(--muted);width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0}
+.lchip .iconbtn:hover{background:#eef0f2;color:var(--ink)}
+.lchip .iconbtn.del:hover{background:var(--lo-bg);color:var(--lo)}
 .hidden{display:none!important}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:550;opacity:0;transition:.25s;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -174,6 +185,26 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
 
   <!-- ============ DATA TAB ============ -->
   <section id="page-data">
+    <div class="card" style="margin-bottom:16px">
+      <h2 style="justify-content:space-between">
+        <span style="display:flex;align-items:center;gap:9px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg>
+          Quick Links <span class="hint" style="margin:0;font-weight:400">— jump to your data-source systems</span>
+        </span>
+        <button class="btn sm" onclick="openLink()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add link
+        </button>
+      </h2>
+      <div class="body" id="linksBody">
+        <div id="linksWrap" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+        <div class="empty" id="linksEmpty" style="padding:26px 20px">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg>
+          <div>No quick links yet. Click <b>Add link</b> to save shortcuts to the systems where you extract data.</div>
+        </div>
+      </div>
+    </div>
+
     <div class="grid2">
       <div class="card">
         <h2>
@@ -489,6 +520,27 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
   </div>
 </div>
 
+<!-- Add / edit quick link modal -->
+<div id="linkModal" class="overlay hidden">
+  <div class="modal" style="max-width:440px">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg>
+      <span id="linkModalTitle">Add Quick Link</span>
+    </h3>
+    <div class="mbody">
+      <label class="fld">Label</label>
+      <input id="linkLabel" class="mini" style="width:100%" placeholder="e.g. AWD Volume Report" onkeydown="if(event.key==='Enter')saveLink()">
+      <label class="fld" style="margin-top:14px">URL</label>
+      <input id="linkUrl" class="mini" style="width:100%" placeholder="https://..." onkeydown="if(event.key==='Enter')saveLink()">
+      <p class="hint" id="linkErr" style="color:var(--lo);display:none">Please enter a valid URL (must start with http:// or https://).</p>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="closeLink()">Cancel</button>
+      <button class="btn primary" onclick="saveLink()">Save link</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -501,7 +553,7 @@ function dbSave(){
       roster:val('rosterInput'), source:val('sourceInput'),
       rosterOrgCol:val('rosterOrgCol'), rosterNameCol:val('rosterNameCol'), rosterTLCol:val('rosterTLCol'),
       orgMap:val('orgMapInput'), orgMapOrgCol:val('orgMapOrgCol'), orgMapSubCol:val('orgMapSubCol'),
-      settings, savedAt:new Date().toISOString()
+      quickLinks, settings, savedAt:new Date().toISOString()
     };
     localStorage.setItem(DB_KEY, JSON.stringify(data));
     dbStatus(data.savedAt);
@@ -516,6 +568,7 @@ function dbLoad(){
     if(d.source) el('sourceInput').value=d.source;
     if(d.orgMap) el('orgMapInput').value=d.orgMap;
     if(d.settings) Object.assign(settings,d.settings);
+    if(Array.isArray(d.quickLinks)) quickLinks=d.quickLinks;
     refreshCounts(); refreshOrgMapCounts();
     setSel('rosterOrgCol',d.rosterOrgCol); setSel('rosterNameCol',d.rosterNameCol); setSel('rosterTLCol',d.rosterTLCol);
     setSel('orgMapOrgCol',d.orgMapOrgCol); setSel('orgMapSubCol',d.orgMapSubCol);
@@ -556,6 +609,8 @@ function dbImportBackup(file){
 
 /* ============================================================ STATE */
 const settings={ hi:0.90, med:0.72, smart:true };
+let quickLinks=[];   // [{label, url}]
+let linkEditIdx=-1;
 let roster=[];   // [{raw, org, tl, first, last, tokens}]
 let orgMap={};   // normalized org -> sub-function
 let orgMapDisplay=[];
@@ -988,6 +1043,50 @@ function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,
 let tT;
 function toast(msg){ const t=el('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),2200); }
 
+/* ============================================================ QUICK LINKS */
+function renderLinks(){
+  const wrap=el('linksWrap'); if(!wrap) return;
+  el('linksEmpty').classList.toggle('hidden', quickLinks.length>0);
+  wrap.innerHTML=quickLinks.map((lk,i)=>{
+    const initial=esc((lk.label||lk.url||'?').trim().charAt(0));
+    return '<div class="lchip">'
+      +'<a href="'+esc(lk.url)+'" target="_blank" rel="noopener" title="'+esc(lk.url)+'">'
+      +'<span class="fav">'+initial+'</span><span class="ltxt">'+esc(lk.label||lk.url)+'</span></a>'
+      +'<span class="lacts">'
+      +'<button class="iconbtn" title="Edit" onclick="openLink('+i+')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>'
+      +'<button class="iconbtn del" title="Delete" onclick="deleteLink('+i+')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>'
+      +'</span></div>';
+  }).join('');
+}
+function openLink(i){
+  linkEditIdx = (typeof i==='number')?i:-1;
+  el('linkErr').style.display='none';
+  el('linkModalTitle').textContent = linkEditIdx>=0?'Edit Quick Link':'Add Quick Link';
+  el('linkLabel').value = linkEditIdx>=0?(quickLinks[linkEditIdx].label||''):'';
+  el('linkUrl').value   = linkEditIdx>=0?(quickLinks[linkEditIdx].url||''):'';
+  el('linkModal').classList.remove('hidden');
+  setTimeout(()=>el('linkLabel').focus(),50);
+}
+function closeLink(){ el('linkModal').classList.add('hidden'); }
+function normalizeUrl(u){
+  u=(u||'').trim();
+  if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u='https://'+u;   // be forgiving
+  try{ new URL(u); return u; }catch(e){ return ''; }
+}
+function saveLink(){
+  const label=el('linkLabel').value.trim();
+  const url=normalizeUrl(el('linkUrl').value);
+  if(!url){ el('linkErr').style.display='block'; return; }
+  const rec={ label: label||url, url };
+  if(linkEditIdx>=0) quickLinks[linkEditIdx]=rec; else quickLinks.push(rec);
+  closeLink(); renderLinks(); dbSave(); toast(linkEditIdx>=0?'Link updated':'Link added');
+}
+function deleteLink(i){
+  if(!confirm('Delete "'+(quickLinks[i].label||quickLinks[i].url)+'"?')) return;
+  quickLinks.splice(i,1); renderLinks(); dbSave(); toast('Link deleted');
+}
+
 function loadSample(){
   el('rosterInput').value=
     'VOLUME CAPTURE[NAME]\tVOLUME CAPTURE[ORGANIZATIONNAME]\tVOLUME CAPTURE[TEAM LEADER]\n'+
@@ -1033,6 +1132,7 @@ function init(){
   el('orgMapInput').addEventListener('input',()=>{refreshOrgMapCounts();dbSaveDebounced();});
   ['rosterOrgCol','rosterNameCol','rosterTLCol','orgMapOrgCol','orgMapSubCol'].forEach(id=>{const e=el(id);if(e)e.addEventListener('change',dbSaveDebounced);});
   if(!dbLoad()){ refreshCounts(); refreshOrgMapCounts(); }
+  renderLinks();
 }
 init();
 
