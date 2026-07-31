@@ -381,7 +381,7 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
       </div>
       <div style="max-height:560px;overflow:auto">
         <table>
-          <thead><tr><th style="width:44px">#</th><th>Source Agent</th><th>Roster Name</th><th style="width:150px">Organization</th><th style="width:110px">Sub-Function</th><th style="width:44px"></th></tr></thead>
+          <thead><tr><th style="width:44px">#</th><th>Source Agent</th><th>Roster Name</th><th style="width:150px">Organization</th><th style="width:100px">Sub-Function</th><th style="width:130px">Team Leader</th><th style="width:44px"></th></tr></thead>
           <tbody id="savedTableBody"></tbody>
         </table>
         <div class="empty" id="savedTableEmpty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg><div>No saved mappings yet. On the <b>Mapping</b> tab, confirm your matches then click <b>Save mapping</b>.</div></div>
@@ -753,7 +753,7 @@ function orgsFor(name){ return [...new Set(recordsFor(name).map(r=>r.org).filter
 function recFor(name,org){ const l=recordsFor(name); if(org){const f=l.find(r=>normOrg(r.org)===normOrg(org)); if(f)return f;} return l[0]||null; }
 function pickDefaultOrg(name){ const l=recordsFor(name); const withTL=l.find(r=>r.tl); return withTL?withTL.org:(l[0]?l[0].org:''); }
 function mOrg(m){ return (m.org!==undefined && m.org!=='') ? m.org : pickDefaultOrg(m.value); }
-function mTL(m){ const r=recFor(m.value, mOrg(m)); return r?r.tl:''; }
+function mTL(m){ if(m.savedTL) return m.savedTL; const r=recFor(m.value, mOrg(m)); return r?r.tl:''; }
 function mSub(m){ return subFunctionOf(mOrg(m)); }
 function rosterRec(value){ return roster.find(x=>x.raw===value); }
 function orgOf(value){ const r=rosterRec(value); return r?r.org:''; }
@@ -797,7 +797,7 @@ function runMapping(){
     if(sv && roster.some(r=>r.raw===sv.value)){
       savedApplied++;
       return { src, srcParsed:p, count:agg[src], suggestions:computeSuggestions(p),
-        value:sv.value, org:sv.org||pickDefaultOrg(sv.value), score:1, tier:'saved',
+        value:sv.value, org:sv.org||pickDefaultOrg(sv.value), savedTL:sv.tl||'', score:1, tier:'saved',
         note:'From saved mappings', noteCls:'smart', verified:true, saved:true };
     }
     const sug=computeSuggestions(p);
@@ -1252,9 +1252,9 @@ function saveMappingsNow(){
   let added=0, updated=0;
   mappings.forEach(m=>{
     if(!m.value || !roster.some(r=>r.raw===m.value)) return;   // only valid, mapped rows
-    const rec={src:m.src, value:m.value, org:mOrg(m)};
+    const rec={src:m.src, value:m.value, org:mOrg(m), tl:mTL(m)};
     const k=m.src.toLowerCase();
-    if(idx.has(k)){ const ex=savedMappings[idx.get(k)]; if(ex.value!==rec.value||ex.org!==rec.org){ savedMappings[idx.get(k)]=rec; updated++; } }
+    if(idx.has(k)){ const ex=savedMappings[idx.get(k)]; if(ex.value!==rec.value||ex.org!==rec.org||ex.tl!==rec.tl){ savedMappings[idx.get(k)]=rec; updated++; } }
     else { savedMappings.push(rec); idx.set(k,savedMappings.length-1); added++; m.saved=true; m.tier='saved'; m.note='From saved mappings'; m.noteCls='smart'; }
   });
   dbSave(); renderTable(); renderStats(); renderSavedTable();
@@ -1263,7 +1263,7 @@ function saveMappingsNow(){
 function renderSavedTable(){
   const body=el('savedTableBody'); if(!body) return;
   const q=(val('savedSearch')||'').toLowerCase();
-  const shown=savedMappings.map((s,i)=>({s,i})).filter(o=>{ if(!q) return true; return (o.s.src+' '+o.s.value+' '+(o.s.org||'')).toLowerCase().includes(q); });
+  const shown=savedMappings.map((s,i)=>({s,i})).filter(o=>{ if(!q) return true; return (o.s.src+' '+o.s.value+' '+(o.s.org||'')+' '+(o.s.tl||'')).toLowerCase().includes(q); });
   if(el('savedTableCount')) el('savedTableCount').textContent=savedMappings.length;
   if(el('savedTabNum')) el('savedTabNum').textContent=savedMappings.length;
   el('savedTableEmpty').classList.toggle('hidden', savedMappings.length>0);
@@ -1274,6 +1274,7 @@ function renderSavedTable(){
       +'<td>'+esc(s.value)+'</td>'
       +'<td>'+(s.org?'<span class="orgtag">'+esc(s.org)+'</span>':'<span class="org">—</span>')+'</td>'
       +'<td>'+(sf?'<span class="orgtag" style="background:#eef2ff;color:#4338ca">'+esc(sf)+'</span>':'<span class="org">—</span>')+'</td>'
+      +'<td>'+(s.tl?'<span class="org">'+esc(s.tl)+'</span>':'<span class="org">—</span>')+'</td>'
       +'<td><button class="iconbtn del" title="Remove saved mapping" style="border:0;background:transparent;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer" onclick="delSavedRow('+o.i+')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></td></tr>';
   }).join('');
 }
@@ -1290,8 +1291,8 @@ function clearSaved(){
 }
 function exportSaved(){
   if(!savedMappings.length){ toast('No saved mappings'); return; }
-  const head=['Source Agent','Roster Name','Organization','Sub-Function'];
-  const csv=[head,...savedMappings.map(s=>[s.src,s.value,s.org||'',subFunctionOf(s.org)])].map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const head=['Source Agent','Roster Name','Organization','Sub-Function','Team Leader'];
+  const csv=[head,...savedMappings.map(s=>[s.src,s.value,s.org||'',subFunctionOf(s.org),s.tl||''])].map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='saved-mappings.csv'; a.click();
   toast('Exported saved-mappings.csv');
