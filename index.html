@@ -15,7 +15,6 @@
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
 button{font-family:inherit;cursor:pointer}
 input,textarea,select{font-family:inherit;font-size:14px}
-a{color:var(--accent)}
 .wrap{max-width:1260px;margin:0 auto;padding:22px 20px 60px}
 
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
@@ -24,8 +23,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 .brand h1{font-size:18px;margin:0;font-weight:650;letter-spacing:-.2px}
 .brand p{margin:0;font-size:12px;color:var(--muted)}
 
-.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:10px}
-.tab{border:0;background:transparent;padding:8px 15px;border-radius:7px;color:var(--muted);font-weight:550;font-size:13px;display:flex;align-items:center;gap:7px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:10px;flex-wrap:wrap}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:7px;color:var(--muted);font-weight:550;font-size:13px;display:flex;align-items:center;gap:7px}
 .tab.active{background:var(--accent-soft);color:var(--accent-ink)}
 .tab .num{background:var(--line);color:var(--muted);border-radius:20px;padding:0 7px;font-size:11px;font-weight:600}
 .tab.active .num{background:var(--accent);color:#fff}
@@ -117,10 +116,23 @@ tr.rev{background:#fffdf9}
 .pill{font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);padding:2px 8px;border-radius:20px}
 
 .hidden{display:none!important}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:550;opacity:0;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:550;opacity:0;transition:.25s;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .smarttag{font-size:10px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);padding:1px 6px;border-radius:5px;margin-left:5px}
 code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:flex;align-items:center;justify-content:center;z-index:150;padding:20px}
+.modal{background:#fff;border-radius:14px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px;display:flex;align-items:center;gap:9px}
+.modal .mbody{padding:20px}
+.modal .mfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:#fafbfc}
+.reprow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.reprow:last-child{border-bottom:0}
+.reprow .rl{display:flex;align-items:center;gap:10px}
+.repnum{font-size:20px;font-weight:700;min-width:44px;text-align:center}
+.repnum.g{color:var(--hi)} .repnum.r{color:var(--lo)} .repnum.m{color:var(--med)} .repnum.n{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -133,7 +145,7 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
       </div>
       <div>
         <h1>Agent Name Mapper</h1>
-        <p>Match processed-item agents to your roster &middot; offline smart-rules engine</p>
+        <p>Match processed-item agents to your roster · offline smart-rules engine</p>
       </div>
     </div>
     <div class="tabs">
@@ -169,24 +181,30 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
           Roster (master list)
         </h2>
         <div class="body">
-          <div class="tpl">Template &rarr; <b>Organization Name</b> &nbsp;|&nbsp; <b>Agent Name</b> &nbsp;|&nbsp; <b>Team Leader</b> &nbsp; (3 columns)</div>
-          <label class="fld">Paste roster &mdash; one agent per line</label>
-          <textarea id="rosterInput" placeholder="Paste 3 columns from Excel (Organization  |  Agent Name  |  Team Leader).&#10;&#10;M-L-NB ARCDE-Conversion&#9;Famadico, Amiel Ivan&#9;Cruz, Danny&#10;M-L-NB ISSUE Processing&#9;Delos Santos, Ana&#9;Reyes, Brian&#10;M-L-NB ARCDE-Kofax&#9;Lebita, Carla&#9;Cruz, Danny&#10;M-L-NB ARCDE-GIWL&#9;Yap, Alexandra&#9;Reyes, Brian"></textarea>
+          <div class="tpl">Template → <b>Organization Name</b> | <b>Agent Name</b> | <b>Team Leader</b> · also reads <code>VOLUME CAPTURE[...]</code> headers</div>
+          <label class="fld">Paste roster — one agent per line</label>
+          <textarea id="rosterInput" placeholder="Paste your roster (with VOLUME CAPTURE headers is fine). Then click Clean data.&#10;&#10;VOLUME CAPTURE[NAME]&#9;VOLUME CAPTURE[ORGANIZATIONNAME]&#9;VOLUME CAPTURE[TEAM LEADER]&#10;Aala, Jomar&#9;M-L-NB ISSUE Processing&#9;Dela Rosa, Normari&#10;Abrego, Jane Cel&#9;M-L-CS Billing&#9;Lorenzo, Anna Marie&#10;Abrego, Jane Cel&#9;M-L-CS Billing&#9;"></textarea>
           <div class="rowline">
             <button class="btn sm" onclick="document.getElementById('rosterFile').click()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>
               Import file
             </button>
             <input type="file" id="rosterFile" accept=".csv,.txt,.tsv" class="hidden">
+            <button class="btn sm primary" onclick="cleanRoster()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
+              Clean data
+            </button>
+            <span class="hint" id="rosterCount" style="margin:0">0 names</span>
+          </div>
+          <div class="rowline">
             <label class="hint" style="margin:0">Org</label>
             <select id="rosterOrgCol" class="mini hidden"></select>
             <label class="hint" style="margin:0">Agent</label>
             <select id="rosterNameCol" class="mini hidden"></select>
             <label class="hint" style="margin:0">Team Leader</label>
             <select id="rosterTLCol" class="mini hidden"></select>
-            <span class="hint" id="rosterCount" style="margin:0">0 names</span>
           </div>
-          <p class="hint">Paste all three columns directly from Excel (Tab-separated). Agent Name accepts <b>Lastname, Firstname</b> or <b>First Last</b>. Organization &amp; Team Leader are optional but recommended.</p>
+          <p class="hint"><b>Clean data</b> removes duplicates (keeping the row that has a Team Leader) and auto-detects your columns. Agent Name accepts <b>Lastname, Firstname</b> or <b>First Last</b>.</p>
         </div>
       </div>
 
@@ -196,8 +214,8 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
           Processed Items (source)
         </h2>
         <div class="body">
-          <div class="tpl">Template &rarr; <b>Name</b> only &nbsp; (1 column)</div>
-          <label class="fld">Paste source agent names &mdash; one item per line</label>
+          <div class="tpl">Template → <b>Name</b> only (1 column)</div>
+          <label class="fld">Paste source agent names — one item per line</label>
           <textarea id="sourceInput" placeholder="Amiel Ivan Famadico&#10;Ana Delos Santos&#10;Carla Lebita&#10;Alexandra Yap"></textarea>
           <div class="rowline">
             <button class="btn sm" onclick="document.getElementById('sourceFile').click()">
@@ -227,12 +245,12 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
       <div class="card">
         <h2>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 21V7l6-4 6 4v14M10 9h4M10 13h4M10 17h4"/></svg>
-          Organization &rarr; Sub-Function
+          Organization → Sub-Function
         </h2>
         <div class="body">
-          <div class="tpl">Template &rarr; <b>Organization Name</b> &nbsp;|&nbsp; <b>Sub-Function</b> &nbsp; (2 columns)</div>
-          <label class="fld">Paste your Org lookup &mdash; one per line</label>
-          <textarea id="orgMapInput" placeholder="Paste 2 columns from Excel (Organization Name  |  Sub-Function).&#10;&#10;M-L-NB ISSUE Processing&#9;Issue&#10;M-L-NB ARCDE-Kofax&#9;ARCDE&#10;M-L-NB RMCCME-Messaging And Email&#9;RMCCME&#10;M-L-NB ARCDE-Conversion&#9;ARCDE&#10;M-L-NB ARCDE-GIWL&#9;ARCDE"></textarea>
+          <div class="tpl">Template → <b>Organization Name</b> | <b>Sub-Function</b> (2 columns)</div>
+          <label class="fld">Paste your Org lookup — one per line</label>
+          <textarea id="orgMapInput" placeholder="M-L-NB ISSUE Processing&#9;Issue&#10;M-L-NB ARCDE-Kofax&#9;ARCDE&#10;M-L-NB RMCCME-Messaging And Email&#9;RMCCME"></textarea>
           <div class="rowline">
             <button class="btn sm" onclick="document.getElementById('orgMapFile').click()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>
@@ -245,7 +263,7 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
             <select id="orgMapSubCol" class="mini hidden"></select>
             <span class="hint" id="orgMapCount" style="margin:0">0 entries</span>
           </div>
-          <p class="hint">This lookup auto-fills <b>Sub-Function</b> for each agent based on their Organization from the roster. Paste both columns straight from Excel (Tab-separated).</p>
+          <p class="hint">This lookup auto-fills <b>Sub-Function</b> for each agent based on their Organization from the roster.</p>
         </div>
       </div>
 
@@ -256,10 +274,8 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
         </h2>
         <div class="body" style="padding:0">
           <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
-            <table>
-              <thead><tr><th>Organization Name</th><th style="width:130px">Sub-Function</th></tr></thead>
-              <tbody id="orgMapBody"></tbody>
-            </table>
+            <table><thead><tr><th>Organization Name</th><th style="width:130px">Sub-Function</th></tr></thead>
+            <tbody id="orgMapBody"></tbody></table>
             <div class="empty" id="orgMapEmpty">
               <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M6 21V7l6-4 6 4v14"/></svg>
               <div>Paste your Organization &amp; Sub-Function list on the left.</div>
@@ -334,38 +350,31 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
 
   <!-- ============ DASHBOARD TAB ============ -->
   <section id="page-dash" class="hidden">
-    <div class="stats" style="grid-template-columns:repeat(6,1fr)">
+    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="stat"><div class="v" id="dbTotal">0</div><div class="k">Source agents</div></div>
       <div class="stat hi"><div class="v" id="dbMapped">0</div><div class="k">Mapped</div></div>
       <div class="stat lo"><div class="v" id="dbBlank">0</div><div class="k">Blank / not mapped</div></div>
       <div class="stat med"><div class="v" id="dbNoRoster">0</div><div class="k">Not in roster</div></div>
+      <div class="stat med"><div class="v" id="dbMulti">0</div><div class="k">Multi-org agents</div></div>
       <div class="stat"><div class="v" id="dbNoSub">0</div><div class="k">No Sub-Function</div></div>
       <div class="stat"><div class="v" id="dbItems">0</div><div class="k">Items to count</div></div>
     </div>
 
     <div class="grid2" style="margin-bottom:16px">
       <div class="card">
-        <h2>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><rect x="7" y="9" width="3" height="9"/><rect x="12" y="5" width="3" height="13"/><rect x="17" y="12" width="3" height="6"/></svg>
-          Items by Sub-Function
-        </h2>
+        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><rect x="7" y="9" width="3" height="9"/><rect x="12" y="5" width="3" height="13"/><rect x="17" y="12" width="3" height="6"/></svg> Items by Sub-Function</h2>
         <div class="body" style="padding:0">
           <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
-            <table><thead><tr><th>Sub-Function</th><th style="width:90px">Agents</th><th style="width:90px">Items</th></tr></thead>
-            <tbody id="dashSubBody"></tbody></table>
+            <table><thead><tr><th>Sub-Function</th><th style="width:90px">Agents</th><th style="width:90px">Items</th></tr></thead><tbody id="dashSubBody"></tbody></table>
             <div class="empty hidden" id="dashSubEmpty"><div>No data yet.</div></div>
           </div>
         </div>
       </div>
       <div class="card">
-        <h2>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-          Items by Team Leader
-        </h2>
+        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg> Items by Team Leader</h2>
         <div class="body" style="padding:0">
           <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
-            <table><thead><tr><th>Team Leader</th><th style="width:90px">Agents</th><th style="width:90px">Items</th></tr></thead>
-            <tbody id="dashTLBody"></tbody></table>
+            <table><thead><tr><th>Team Leader</th><th style="width:90px">Agents</th><th style="width:90px">Items</th></tr></thead><tbody id="dashTLBody"></tbody></table>
             <div class="empty hidden" id="dashTLEmpty"><div>No data yet.</div></div>
           </div>
         </div>
@@ -374,36 +383,25 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
 
     <div class="card" style="margin-bottom:16px">
       <h2 style="justify-content:space-between">
-        <span style="display:flex;align-items:center;gap:9px">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/></svg>
-          Needs Attention <span class="badge lo" id="dashAttnCount">0</span>
-        </span>
-        <button class="btn sm" onclick="go('map');setFilter('lo')">Fix in Mapping &rarr;</button>
+        <span style="display:flex;align-items:center;gap:9px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--lo)" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/></svg> Needs Attention <span class="badge lo" id="dashAttnCount">0</span></span>
+        <button class="btn sm" onclick="go('map');setFilter('lo')">Fix in Mapping →</button>
       </h2>
       <div class="body" style="padding:0">
         <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
-          <table><thead><tr><th>Source Agent</th><th style="width:70px">Items</th><th style="width:150px">Best Guess</th><th style="width:120px">Confidence</th><th>Reason</th></tr></thead>
-          <tbody id="dashAttnBody"></tbody></table>
-          <div class="empty" id="dashAttnEmpty"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--hi)" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><div>All source agents are mapped. Nothing needs attention. 🎉</div></div>
+          <table><thead><tr><th>Source Agent</th><th style="width:70px">Items</th><th style="width:160px">Best Guess</th><th style="width:110px">Confidence</th><th>Reason</th></tr></thead><tbody id="dashAttnBody"></tbody></table>
+          <div class="empty" id="dashAttnEmpty"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--hi)" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><div>All source agents are mapped. Nothing needs attention.</div></div>
         </div>
       </div>
     </div>
 
     <div class="card">
       <h2 style="justify-content:space-between">
-        <span style="display:flex;align-items:center;gap:9px">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--hi)" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-          Mapped Agents <span class="badge hi" id="dashMappedCount">0</span>
-        </span>
-        <button class="btn sm primary" onclick="exportCSV()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg>
-          Export CSV
-        </button>
+        <span style="display:flex;align-items:center;gap:9px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--hi)" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Mapped Agents <span class="badge hi" id="dashMappedCount">0</span></span>
+        <button class="btn sm primary" onclick="exportCSV()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg> Export CSV</button>
       </h2>
       <div class="body" style="padding:0">
         <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
-          <table><thead><tr><th>Source Agent</th><th>Roster Name</th><th style="width:140px">Organization</th><th style="width:100px">Sub-Function</th><th style="width:120px">Team Leader</th><th style="width:60px">Items</th></tr></thead>
-          <tbody id="dashMappedBody"></tbody></table>
+          <table><thead><tr><th>Source Agent</th><th>Roster Name</th><th style="width:140px">Organization</th><th style="width:100px">Sub-Function</th><th style="width:120px">Team Leader</th><th style="width:60px">Items</th></tr></thead><tbody id="dashMappedBody"></tbody></table>
           <div class="empty" id="dashMappedEmpty"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v12M6 21a3 3 0 100-6 3 3 0 000 6zM18 9a3 3 0 100-6 3 3 0 000 6zM18 9c0 6-12 3-12 6"/></svg><div>No mapped agents yet. Run <b>Auto-map</b> first.</div></div>
         </div>
       </div>
@@ -413,15 +411,12 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
   <!-- ============ SETTINGS TAB ============ -->
   <section id="page-set" class="hidden">
     <div class="card" style="max-width:760px">
-      <h2>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
-        Matching Settings
-      </h2>
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg> Matching Settings</h2>
       <div class="body">
         <div class="setrow">
           <div>
             <div class="lab">Offline Smart-Rules booster <span class="smarttag">NO INTERNET</span></div>
-            <div class="desc">Nickname expansion, initials matching, phonetic (Soundex) typo catching, and married-name detection. Runs 100% inside this file &mdash; nothing to install, nothing to block.</div>
+            <div class="desc">Nickname expansion, initials matching, phonetic (Soundex) typo catching, and married-name detection. Runs 100% inside this file.</div>
           </div>
           <label class="switch"><input type="checkbox" id="smartToggle" checked onchange="settings.smart=this.checked;dbSaveDebounced()"><span></span></label>
         </div>
@@ -443,23 +438,14 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
     </div>
 
     <div class="card" style="max-width:760px;margin-top:16px">
-      <h2>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-        Local Database <span class="smarttag">OFFLINE</span>
-      </h2>
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg> Local Database <span class="smarttag">OFFLINE</span></h2>
       <div class="body">
         <div class="setrow">
-          <div>
-            <div class="lab">Auto-save <span class="pill" id="dbBadge">ON</span></div>
-            <div class="desc" id="dbStatus">No saved data yet.</div>
-          </div>
+          <div><div class="lab">Auto-save <span class="pill" id="dbBadge">ON</span></div><div class="desc" id="dbStatus">No saved data yet.</div></div>
           <button class="btn sm" onclick="dbSave();toast('Saved to local database')">Save now</button>
         </div>
         <div class="setrow">
-          <div>
-            <div class="lab">Backup / Restore</div>
-            <div class="desc">Export your roster + org map as a file (to share or move to another PC), or restore a backup.</div>
-          </div>
+          <div><div class="lab">Backup / Restore</div><div class="desc">Export your roster + org map as a file, or restore a backup.</div></div>
           <div style="display:flex;gap:8px">
             <button class="btn sm" onclick="dbExportBackup()">Export backup</button>
             <button class="btn sm" onclick="document.getElementById('dbImportFile').click()">Restore</button>
@@ -467,44 +453,54 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
           </div>
         </div>
         <div class="setrow">
-          <div>
-            <div class="lab" style="color:var(--lo)">Clear database</div>
-            <div class="desc">Remove the saved roster and organization mapping from this browser.</div>
-          </div>
+          <div><div class="lab" style="color:var(--lo)">Clear database</div><div class="desc">Remove the saved roster, source and organization mapping from this browser.</div></div>
           <button class="btn sm" style="color:var(--lo);border-color:#f0cfcf" onclick="dbClear()">Clear</button>
         </div>
-        <p class="hint" style="margin-top:12px">Your data is stored privately in this browser only &mdash; nothing is uploaded anywhere. It stays saved even after you close the file. Roster &amp; Organization mapping persist automatically; you only need to paste new Source data each time.</p>
+        <p class="hint" style="margin-top:12px">Your data is stored privately in this browser only — nothing is uploaded. Source, Roster &amp; Organization mapping all persist automatically and reload when you reopen the file.</p>
       </div>
     </div>
 
     <div class="card" style="max-width:760px;margin-top:16px">
       <h2>What the Smart-Rules booster does</h2>
       <div class="body" style="color:var(--muted);font-size:13px">
-        <p style="margin-top:0"><b style="color:var(--ink)">Reorder &amp; comma format</b> &mdash; <code>Amiel Ivan Famadico</code> = <code>Famadico, Amiel Ivan</code>.</p>
-        <p><b style="color:var(--ink)">Nicknames</b> &mdash; <code>Bob</code>&rarr;Robert, <code>Tony</code>&rarr;Anthony, <code>Liz</code>&rarr;Elizabeth.</p>
-        <p><b style="color:var(--ink)">Initials</b> &mdash; <code>E J Ileto</code> matches <code>Ileto, Earl Justine</code>.</p>
-        <p><b style="color:var(--ink)">Phonetic typos</b> &mdash; Soundex catches <code>Smyth</code>=Smith, <code>Pantaluna</code>=Pantalunan.</p>
-        <p style="margin-bottom:0"><b style="color:var(--ink)">Married-name flag</b> &mdash; when only the first name matches (changed surname), it's flagged <span class="badge lo" style="font-size:10px">Review</span> with a note instead of a wrong auto-match.</p>
+        <p style="margin-top:0"><b style="color:var(--ink)">Reorder &amp; comma format</b> — <code>Amiel Ivan Famadico</code> = <code>Famadico, Amiel Ivan</code>.</p>
+        <p><b style="color:var(--ink)">Nicknames</b> — <code>Bob</code>→Robert, <code>Tony</code>→Anthony.</p>
+        <p><b style="color:var(--ink)">Initials</b> — <code>E J Ileto</code> matches <code>Ileto, Earl Justine</code>.</p>
+        <p><b style="color:var(--ink)">Phonetic typos</b> — Soundex catches <code>Smyth</code>=Smith, <code>Pantaluna</code>=Pantalunan.</p>
+        <p style="margin-bottom:0"><b style="color:var(--ink)">Married-name flag</b> — when only the first name matches, it's flagged <span class="badge lo" style="font-size:10px">Review</span> instead of a wrong auto-match.</p>
       </div>
     </div>
   </section>
 
 </div>
 
+<!-- Cleaning report modal -->
+<div id="cleanModal" class="overlay hidden">
+  <div class="modal">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      Roster Cleaning Report
+    </h3>
+    <div class="mbody" id="cleanReport"></div>
+    <div class="mfoot">
+      <button class="btn" onclick="closeClean()">Close</button>
+      <button class="btn primary" onclick="closeClean();runMapping()">Auto-map now</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
-/* ============================================================ LOCAL DATABASE (offline, browser storage) */
-const DB_KEY='agentMapperDB_v2';
+/* ============================================================ LOCAL DATABASE (offline) */
+const DB_KEY='agentMapperDB_v3';
 let dbSaveTimer;
 function dbSave(){
   try{
     const data={
-      roster: val('rosterInput'),
-      source: val('sourceInput'),
-      rosterOrgCol: val('rosterOrgCol'), rosterNameCol: val('rosterNameCol'), rosterTLCol: val('rosterTLCol'),
-      orgMap: val('orgMapInput'),
-      orgMapOrgCol: val('orgMapOrgCol'), orgMapSubCol: val('orgMapSubCol'),
+      roster:val('rosterInput'), source:val('sourceInput'),
+      rosterOrgCol:val('rosterOrgCol'), rosterNameCol:val('rosterNameCol'), rosterTLCol:val('rosterTLCol'),
+      orgMap:val('orgMapInput'), orgMapOrgCol:val('orgMapOrgCol'), orgMapSubCol:val('orgMapSubCol'),
       settings, savedAt:new Date().toISOString()
     };
     localStorage.setItem(DB_KEY, JSON.stringify(data));
@@ -531,9 +527,9 @@ function dbLoad(){
 }
 function setSel(id,v){ const s=el(id); if(s && v!=null && !s.classList.contains('hidden')) s.value=v; }
 function dbClear(){
-  if(!confirm('Clear the saved roster and organization mapping from this browser? This cannot be undone.')) return;
+  if(!confirm('Clear the saved source, roster and organization mapping from this browser? This cannot be undone.')) return;
   localStorage.removeItem(DB_KEY);
-  el('rosterInput').value=''; el('orgMapInput').value='';
+  el('rosterInput').value=''; el('sourceInput').value=''; el('orgMapInput').value='';
   refreshCounts(); refreshOrgMapCounts(); renderOrgMap(); dbStatus(null); toast('Local database cleared');
 }
 function dbStatus(iso){
@@ -541,9 +537,10 @@ function dbStatus(iso){
   if(!iso){ e.textContent='No saved data yet.'; e.style.color='var(--muted)'; return; }
   const d=new Date(iso);
   const rN=val('rosterInput').split('\n').filter(l=>l.trim()).length;
+  const sN=val('sourceInput').split('\n').filter(l=>l.trim()).length;
   const oN=val('orgMapInput').split('\n').filter(l=>l.trim()).length;
   e.style.color='var(--hi)';
-  e.textContent='Saved · '+rN+' roster names, '+oN+' org rules · '+d.toLocaleString();
+  e.textContent='Saved · '+rN+' roster, '+sN+' source, '+oN+' org rules · '+d.toLocaleString();
 }
 function dbExportBackup(){
   const raw=localStorage.getItem(DB_KEY)||'{}';
@@ -631,6 +628,91 @@ function buildNote(src, ros, score){
   return {txt:'',cls:''};
 }
 
+/* ============================================================ DATA CLEANING */
+function isHeaderLine(line){
+  const U=line.toUpperCase();
+  return U.includes('VOLUME CAPTURE') || (/\bNAME\b/.test(U) && /ORGANIZATION|ORG\b/.test(U));
+}
+function detectRosterCols(headerCells){
+  let nameIdx=-1, orgIdx=-1, tlIdx=-1;
+  headerCells.forEach((h,i)=>{
+    const H=(h||'').toUpperCase();
+    if(H.includes('TEAM')) tlIdx=i;
+    else if(H.includes('ORGANIZATION')||/\bORG\b/.test(H)) orgIdx=i;
+    else if(H.includes('NAME')) nameIdx=i;
+  });
+  return {nameIdx,orgIdx,tlIdx};
+}
+function cleanRoster(){
+  const raw=val('rosterInput');
+  const lines=raw.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim());
+  if(!lines.length){ toast('Paste or import the roster first'); return; }
+
+  let nameIdx=-1, orgIdx=-1, tlIdx=-1, start=0, headerFound=false;
+  if(isHeaderLine(lines[0])){
+    const d=detectRosterCols(splitCells(lines[0]));
+    nameIdx=d.nameIdx; orgIdx=d.orgIdx; tlIdx=d.tlIdx; start=1; headerFound=true;
+  }
+  // fallback to picker/default positions
+  if(nameIdx<0) nameIdx = el('rosterNameCol') && !el('rosterNameCol').classList.contains('hidden') ? (+val('rosterNameCol')||0) : (rosterColumns>1?1:0);
+  if(orgIdx<0)  orgIdx  = el('rosterOrgCol') && !el('rosterOrgCol').classList.contains('hidden') ? (+val('rosterOrgCol')||0) : 0;
+  if(tlIdx<0){ const t=val('rosterTLCol'); tlIdx = (t!=='' && t!=null)?+t : (rosterColumns>2?2:-1); }
+
+  const rows=[];
+  for(let i=start;i<lines.length;i++){
+    const c=splitCells(lines[i]);
+    const name=(c[nameIdx]||'').trim();
+    const org=(c[orgIdx]||'').trim();
+    const tl=tlIdx>=0?(c[tlIdx]||'').trim():'';
+    if(!name && !org) continue;
+    rows.push({name,org,tl});
+  }
+  const originalRows=rows.length;
+
+  // dedup by name+org; keep/merge the row that has a Team Leader
+  const map={}; const order=[];
+  let dupRemoved=0, tlMerged=0, tlConflict=0, blankTLRemaining=0;
+  rows.forEach(r=>{
+    const key=normOrg(r.name)+'||'+normOrg(r.org);
+    if(!map[key]){ map[key]={...r}; order.push(key); }
+    else{
+      dupRemoved++;
+      const cur=map[key];
+      if(!cur.tl && r.tl){ cur.tl=r.tl; tlMerged++; }               // fill blank TL from duplicate
+      else if(cur.tl && r.tl && normOrg(cur.tl)!==normOrg(r.tl)){ tlConflict++; } // both have TL, differ -> keep first
+    }
+  });
+  const cleaned=order.map(k=>map[k]);
+  cleaned.forEach(r=>{ if(!r.tl) blankTLRemaining++; });
+  // detect agents that legitimately belong to multiple organizations
+  const byName={}; cleaned.forEach(r=>{ (byName[normOrg(r.name)]=byName[normOrg(r.name)]||new Set()).add(normOrg(r.org)); });
+  const multiOrg=Object.values(byName).filter(s=>s.size>1).length;
+
+  // write back in template order: Org, Name, TL (tab-separated)
+  el('rosterInput').value = cleaned.map(r=>[r.org,r.name,r.tl].join('\t')).join('\n');
+  refreshCounts();
+  // force column pickers to the clean layout
+  setSel('rosterOrgCol','0'); setSel('rosterNameCol','1'); setSel('rosterTLCol','2');
+  dbSave();
+
+  showCleanReport({originalRows, cleanedRows:cleaned.length, dupRemoved, tlMerged, tlConflict, blankTLRemaining, multiOrg, headerFound});
+}
+function showCleanReport(r){
+  const line=(numCls,num,label,desc)=>'<div class="reprow"><div class="rl"><span class="repnum '+numCls+'">'+num+'</span><div><div style="font-weight:600">'+label+'</div><div class="desc" style="font-size:12px;color:var(--muted)">'+desc+'</div></div></div></div>';
+  let html='';
+  html+=line('n', r.originalRows, 'Rows read', r.headerFound?'Header row auto-detected and skipped':'No header row detected');
+  html+=line('r', r.dupRemoved, 'Duplicates removed', 'Same Agent + Organization collapsed into one');
+  html+=line('g', r.tlMerged, 'Team Leaders recovered', 'Blank rows filled from their duplicate that had a Team Leader');
+  if(r.tlConflict>0) html+=line('m', r.tlConflict, 'Team Leader conflicts', 'Duplicates had different Team Leaders — kept the first, please verify');
+  if(r.blankTLRemaining>0) html+=line('m', r.blankTLRemaining, 'Still missing Team Leader', 'No duplicate had a Team Leader to fill these');
+  if(r.multiOrg>0) html+=line('m', r.multiOrg, 'Agents in multiple organizations', 'Kept all org rows — you can pick the organization per agent in Mapping');
+  html+=line('g', r.cleanedRows, 'Clean roster rows', 'Ready to map — sorted and de-duplicated');
+  el('cleanReport').innerHTML=html;
+  el('cleanModal').classList.remove('hidden');
+  toast('Cleaned: '+r.dupRemoved+' duplicates removed');
+}
+function closeClean(){ el('cleanModal').classList.add('hidden'); }
+
 /* ============================================================ MAPPING */
 function computeSuggestions(p){ return roster.map(r=>({raw:r.raw,org:r.org,tl:r.tl,score:scorePair(p,r),ros:r})).sort((a,b)=>b.score-a.score).slice(0,8); }
 function tierOf(s){ return s>=settings.hi?'hi':s>=settings.med?'med':'lo'; }
@@ -638,12 +720,12 @@ function tierOf(s){ return s>=settings.hi?'hi':s>=settings.med?'med':'lo'; }
 function runMapping(){
   const rt=val('rosterInput');
   const orgCol=+val('rosterOrgCol')||0, nameCol=+val('rosterNameCol')||0, tlColRaw=val('rosterTLCol');
-  roster = rt.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).map(line=>{
+  roster = rt.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).filter(l=>!isHeaderLine(l)).map(line=>{
     if(rosterColumns>1){
       const c=splitCells(line);
       const org=(c[orgCol]||'').trim();
       const name=(c[nameCol]||'').trim();
-      const tl=tlColRaw!==''?(c[+tlColRaw]||'').trim():'';
+      const tl=(tlColRaw!==''&&tlColRaw!=null)?(c[+tlColRaw]||'').trim():'';
       return parseName(name, org, tl);
     }
     return parseName(line.trim(),'','');
@@ -659,9 +741,12 @@ function runMapping(){
     const sug=computeSuggestions(p);
     const best=sug[0]||{score:0,raw:'',org:'',tl:'',ros:null};
     const tier=tierOf(best.score);
-    const note=buildNote(p,best.ros,best.score);
+    let note=buildNote(p,best.ros,best.score);
+    const value= tier==='lo'?'':best.raw;
+    const org= value?pickDefaultOrg(value):'';
+    if(value && orgsFor(value).length>1) note={txt:'In '+orgsFor(value).length+' organizations — pick one', cls:'warn'};
     return { src, srcParsed:p, count:agg[src], suggestions:sug,
-      value: tier==='lo'?'':best.raw, score:best.score, tier,
+      value, org, score:best.score, tier,
       note:note.txt, noteCls:note.cls, verified:false };
   }).sort((a,b)=> a.tier===b.tier ? b.count-a.count : ({lo:0,med:1,hi:2})[a.tier]-({lo:0,med:1,hi:2})[b.tier]);
 
@@ -690,13 +775,17 @@ function refreshCounts(){
   el('rosterCount').textContent=rt.split('\n').filter(l=>l.trim()).length+' names';
   el('sourceCount').textContent=st.split('\n').filter(l=>l.trim()).length+' rows';
   rosterColumns=detectColumns(rt);
-  const header=splitCells(rt.split('\n').find(l=>l.trim())||'');
+  const first=rt.split('\n').find(l=>l.trim())||'';
+  const header=splitCells(first);
   const oSel=el('rosterOrgCol'), nSel=el('rosterNameCol'), tSel=el('rosterTLCol');
   if(rosterColumns>1){
     oSel.classList.remove('hidden'); nSel.classList.remove('hidden'); tSel.classList.remove('hidden');
-    fillCol('rosterOrgCol', header, 0, false);
-    fillCol('rosterNameCol', header, Math.min(1,rosterColumns-1), false);
-    fillCol('rosterTLCol', header, rosterColumns>2?2:'', true);
+    // if VOLUME CAPTURE header present, map by header text; else default Org,Name,TL
+    let od=0,nd=Math.min(1,rosterColumns-1),td=rosterColumns>2?2:'';
+    if(isHeaderLine(first)){ const d=detectRosterCols(header); if(d.orgIdx>=0)od=d.orgIdx; if(d.nameIdx>=0)nd=d.nameIdx; if(d.tlIdx>=0)td=d.tlIdx; }
+    fillCol('rosterOrgCol', header, od, false);
+    fillCol('rosterNameCol', header, nd, false);
+    fillCol('rosterTLCol', header, td, true);
   } else { oSel.classList.add('hidden'); nSel.classList.add('hidden'); tSel.classList.add('hidden'); }
 }
 function refreshOrgMapCounts(){
@@ -728,7 +817,7 @@ function buildOrgMap(){
   const tmp={};
   txt.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).forEach(line=>{
     let org=line, sub='';
-    if(orgMapColumns>1){ const c=splitCells(line); org=(c[oCol]||'').trim(); sub=sColRaw!==''?(c[+sColRaw]||'').trim():''; }
+    if(orgMapColumns>1){ const c=splitCells(line); org=(c[oCol]||'').trim(); sub=(sColRaw!==''&&sColRaw!=null)?(c[+sColRaw]||'').trim():''; }
     if(org) tmp[normOrg(org)]={org, sub};
   });
   orgMapDisplay=Object.values(tmp);
@@ -748,7 +837,7 @@ function applyOrgMap(){
   else { toast('Saved '+orgMapDisplay.length+' org rules — now add data & auto-map'); go('data'); }
 }
 
-/* ============================================================ RENDER */
+/* ============================================================ RENDER MAP */
 function buildRosterDatalist(){ el('rosterList').innerHTML=roster.map(r=>'<option value="'+esc(r.raw)+'"></option>').join(''); }
 function buildOrgFilter(){
   const orgs=[...new Set(roster.map(r=>r.org).filter(Boolean))].sort();
@@ -756,6 +845,15 @@ function buildOrgFilter(){
   sel.innerHTML='<option value="">All organizations</option>'+orgs.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('');
   sel.classList.toggle('hidden', orgs.length===0);
 }
+function recordsFor(name){ return roster.filter(x=>x.raw===name); }
+function orgsFor(name){ return [...new Set(recordsFor(name).map(r=>r.org).filter(Boolean))]; }
+function recFor(name,org){ const l=recordsFor(name); if(org){const f=l.find(r=>normOrg(r.org)===normOrg(org)); if(f)return f;} return l[0]||null; }
+function pickDefaultOrg(name){ const l=recordsFor(name); const withTL=l.find(r=>r.tl); return withTL?withTL.org:(l[0]?l[0].org:''); }
+/* mapping-aware lookups (respect the chosen organization for multi-org agents) */
+function mOrg(m){ return (m.org!==undefined && m.org!=='') ? m.org : pickDefaultOrg(m.value); }
+function mTL(m){ const r=recFor(m.value, mOrg(m)); return r?r.tl:''; }
+function mSub(m){ return subFunctionOf(mOrg(m)); }
+/* legacy single-arg helpers (first record) */
 function rosterRec(value){ return roster.find(x=>x.raw===value); }
 function orgOf(value){ const r=rosterRec(value); return r?r.org:''; }
 function tlOf(value){ const r=rosterRec(value); return r?r.tl:''; }
@@ -766,7 +864,7 @@ function renderTable(){
   const body=el('mapBody');
   const list=mappings.filter(m=>{
     if(filter!=='all'&&m.tier!==filter) return false;
-    if(orgF && orgOf(m.value)!==orgF) return false;
+    if(orgF && mOrg(m)!==orgF) return false;
     if(q && !(m.src.toLowerCase().includes(q)||(m.value||'').toLowerCase().includes(q))) return false;
     return true;
   });
@@ -778,17 +876,22 @@ function renderTable(){
     const valid=m.value&&roster.some(r=>r.raw===m.value);
     const dup=m.value&&usage[m.value]>1;
     const pct=Math.round(m.score*100);
-    const org=orgOf(m.value), tl=tlOf(m.value), sf=subFunctionOf(org);
+    const org=mOrg(m), tl=mTL(m), sf=subFunctionOf(org);
+    const orgOpts=m.value?orgsFor(m.value):[];
+    const multi=orgOpts.length>1;
     const input = m.tier==='lo'
       ? '<datalist id="dl'+gi+'">'+m.suggestions.map(s=>'<option value="'+esc(s.raw)+'">'+Math.round(s.score*100)+'% match</option>').join('')+'</datalist>'
         +'<input list="dl'+gi+'" value="'+esc(m.value)+'" class="'+(valid?'ok':(m.value?'bad':''))+'" placeholder="Pick a suggested name..." onchange="setValue('+gi+',this.value)">'
       : '<input list="rosterList" value="'+esc(m.value)+'" class="'+(valid?'ok':(m.value?'bad':''))+'" placeholder="Type or pick roster name..." onchange="setValue('+gi+',this.value)">';
+    const orgCell = multi
+      ? '<select class="mini" style="max-width:150px" onchange="setOrg('+gi+',this.value)">'+orgOpts.map(o=>'<option value="'+esc(o)+'"'+(normOrg(o)===normOrg(org)?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'
+      : (org?'<span class="orgtag">'+esc(org)+'</span>':'<span class="org">—</span>');
     return '<tr class="'+(m.tier==='lo'?'rev':'')+'">'
       +'<td><input type="checkbox" class="chk" '+(m.verified?'checked':'')+' onchange="setVerified('+gi+',this.checked)"></td>'
       +'<td><div class="srcname">'+esc(m.src)+'</div>'+(m.note?'<div class="note '+m.noteCls+'">'+esc(m.note)+'</div>':'')+'</td>'
       +'<td><span class="cnt">'+m.count+'</span></td>'
       +'<td><div class="combo">'+input+(dup?'<span class="badge dup" title="Used by more than one source">dup</span>':'')+'</div></td>'
-      +'<td>'+(org?'<span class="orgtag">'+esc(org)+'</span>':'<span class="org">—</span>')+'</td>'
+      +'<td>'+orgCell+(multi?'<span class="badge dup" title="Agent works in multiple organizations" style="margin-left:6px">'+orgOpts.length+' orgs</span>':'')+'</td>'
       +'<td>'+(sf?'<span class="orgtag" style="background:#eef2ff;color:#4338ca">'+esc(sf)+'</span>':(org?'<span class="org" style="color:var(--lo)">no match</span>':'<span class="org">—</span>'))+'</td>'
       +'<td>'+(tl?'<span class="org">'+esc(tl)+'</span>':'<span class="org">—</span>')+'</td>'
       +'<td>'+badge(m.tier)+' <span class="note" style="margin:0">'+(m.score?pct+'%':'')+'</span></td>'
@@ -810,48 +913,42 @@ function renderDashboard(){
   const total=mappings.length;
   const items=mappings.reduce((s,m)=>s+m.count,0);
   const mapped=mappings.filter(m=>isRosterName(m.value));
-  const blank=mappings.filter(m=>!m.value);                       // no roster value chosen
-  const notInRoster=mappings.filter(m=>m.value && !isRosterName(m.value)); // typed name not in roster
-  // agents whose best guess is a review-tier (likely no matching name in roster) and still unmapped
-  const noSub=mapped.filter(m=>{ const org=orgOf(m.value); return org && !subFunctionOf(org); });
+  const blank=mappings.filter(m=>!m.value);
+  const notInRoster=mappings.filter(m=>m.value && !isRosterName(m.value));
+  const noSub=mapped.filter(m=>{ const org=mOrg(m); return org && !subFunctionOf(org); });
+  const multiOrg=mapped.filter(m=>orgsFor(m.value).length>1);
+  const mo=el('dbMulti'); if(mo) mo.textContent=multiOrg.length;
 
-  el('dbTotal').textContent=total;
-  el('dbMapped').textContent=mapped.length;
-  el('dbBlank').textContent=blank.length;
-  el('dbNoRoster').textContent=notInRoster.length;
-  el('dbNoSub').textContent=noSub.length;
-  el('dbItems').textContent=items;
+  el('dbTotal').textContent=total; el('dbMapped').textContent=mapped.length;
+  el('dbBlank').textContent=blank.length; el('dbNoRoster').textContent=notInRoster.length;
+  el('dbNoSub').textContent=noSub.length; el('dbItems').textContent=items;
 
-  // ---- Items by Sub-Function ----
   const subAgg={};
-  mapped.forEach(m=>{ const sf=subFunctionOf(orgOf(m.value))||'(no sub-function)'; if(!subAgg[sf])subAgg[sf]={a:0,i:0}; subAgg[sf].a++; subAgg[sf].i+=m.count; });
+  mapped.forEach(m=>{ const sf=mSub(m)||'(no sub-function)'; if(!subAgg[sf])subAgg[sf]={a:0,i:0}; subAgg[sf].a++; subAgg[sf].i+=m.count; });
   const subRows=Object.keys(subAgg).sort((a,b)=>subAgg[b].i-subAgg[a].i);
   el('dashSubEmpty').classList.toggle('hidden', subRows.length>0);
   el('dashSubBody').innerHTML=subRows.map(k=>'<tr><td><span class="orgtag" style="background:#eef2ff;color:#4338ca">'+esc(k)+'</span></td><td><span class="cnt">'+subAgg[k].a+'</span></td><td><span class="cnt">'+subAgg[k].i+'</span></td></tr>').join('');
 
-  // ---- Items by Team Leader ----
   const tlAgg={};
-  mapped.forEach(m=>{ const tl=tlOf(m.value)||'(no team leader)'; if(!tlAgg[tl])tlAgg[tl]={a:0,i:0}; tlAgg[tl].a++; tlAgg[tl].i+=m.count; });
+  mapped.forEach(m=>{ const tl=mTL(m)||'(no team leader)'; if(!tlAgg[tl])tlAgg[tl]={a:0,i:0}; tlAgg[tl].a++; tlAgg[tl].i+=m.count; });
   const tlRows=Object.keys(tlAgg).sort((a,b)=>tlAgg[b].i-tlAgg[a].i);
   el('dashTLEmpty').classList.toggle('hidden', tlRows.length>0);
   el('dashTLBody').innerHTML=tlRows.map(k=>'<tr><td>'+esc(k)+'</td><td><span class="cnt">'+tlAgg[k].a+'</span></td><td><span class="cnt">'+tlAgg[k].i+'</span></td></tr>').join('');
 
-  // ---- Needs Attention (blank + not in roster) ----
   const attn=[...blank,...notInRoster].sort((a,b)=>b.count-a.count);
   el('dashAttnCount').textContent=attn.length;
   el('dashAttnEmpty').classList.toggle('hidden', attn.length>0);
   el('dashAttnBody').innerHTML=attn.map(m=>{
     const guess=m.suggestions&&m.suggestions[0]?m.suggestions[0].raw:'—';
     const pct=m.suggestions&&m.suggestions[0]?Math.round(m.suggestions[0].score*100)+'%':'';
-    const reason = !m.value ? (m.note||'No confident match in roster') : 'Typed name not found in roster';
+    const reason=!m.value?(m.note||'No confident match in roster'):'Typed name not found in roster';
     return '<tr class="rev"><td><div class="srcname">'+esc(m.src)+'</div></td><td><span class="cnt">'+m.count+'</span></td><td>'+esc(guess)+'</td><td><span class="badge lo">'+pct+'</span></td><td><span class="note warn">'+esc(reason)+'</span></td></tr>';
   }).join('');
 
-  // ---- Mapped Agents list ----
   el('dashMappedCount').textContent=mapped.length;
   el('dashMappedEmpty').classList.toggle('hidden', mapped.length>0);
   el('dashMappedBody').innerHTML=mapped.map(m=>{
-    const org=orgOf(m.value), sf=subFunctionOf(org), tl=tlOf(m.value);
+    const org=mOrg(m), sf=subFunctionOf(org), tl=mTL(m);
     return '<tr><td class="srcname">'+esc(m.src)+'</td><td>'+esc(m.value)+'</td>'
       +'<td>'+(org?'<span class="orgtag">'+esc(org)+'</span>':'<span class="org">—</span>')+'</td>'
       +'<td>'+(sf?'<span class="orgtag" style="background:#eef2ff;color:#4338ca">'+esc(sf)+'</span>':'<span class="org" style="color:var(--lo)">no match</span>')+'</td>'
@@ -861,13 +958,15 @@ function renderDashboard(){
 }
 
 /* ============================================================ ROW ACTIONS */
-function setValue(i,v){ mappings[i].value=v.trim(); if(roster.some(r=>r.raw===mappings[i].value)) mappings[i].verified=true; renderTable(); renderStats(); if(!el('page-dash').classList.contains('hidden')) renderDashboard(); }
+function dashLive(){ if(!el('page-dash').classList.contains('hidden')) renderDashboard(); }
+function setValue(i,v){ const m=mappings[i]; m.value=v.trim(); m.org=m.value?pickDefaultOrg(m.value):''; if(roster.some(r=>r.raw===m.value)){ m.verified=true; if(orgsFor(m.value).length>1){ m.note='In '+orgsFor(m.value).length+' organizations — pick one'; m.noteCls='warn'; } } renderTable(); renderStats(); dashLive(); }
+function setOrg(i,o){ mappings[i].org=o; renderTable(); renderStats(); dashLive(); }
 function setVerified(i,c){ mappings[i].verified=c; }
 function setFilter(f){ filter=f; document.querySelectorAll('#filterSeg button').forEach(b=>b.classList.toggle('on',b.dataset.f===f)); renderTable(); }
-function acceptAll(tier){ let n=0; mappings.forEach(m=>{if(m.tier===tier&&m.suggestions[0]){m.value=m.suggestions[0].raw;m.verified=true;n++;}}); renderTable(); renderStats(); if(!el('page-dash').classList.contains('hidden')) renderDashboard(); toast('Accepted '+n+' '+(tier==='hi'?'matched':'suggested')+' mappings'); }
+function acceptAll(tier){ let n=0; mappings.forEach(m=>{if(m.tier===tier&&m.suggestions[0]){m.value=m.suggestions[0].raw;m.verified=true;n++;}}); renderTable(); renderStats(); dashLive(); toast('Accepted '+n+' '+(tier==='hi'?'matched':'suggested')+' mappings'); }
 function toggleVerifyAll(c){
   const q=(val('searchBox')||'').toLowerCase(); const orgF=val('orgFilter');
-  mappings.forEach(m=>{ const show=(filter==='all'||m.tier===filter)&&(!q||m.src.toLowerCase().includes(q))&&(!orgF||orgOf(m.value)===orgF); if(show&&m.value)m.verified=c; });
+  mappings.forEach(m=>{ const show=(filter==='all'||m.tier===filter)&&(!q||m.src.toLowerCase().includes(q))&&(!orgF||mOrg(m)===orgF); if(show&&m.value)m.verified=c; });
   renderTable();
 }
 
@@ -875,7 +974,7 @@ function toggleVerifyAll(c){
 function exportCSV(){
   if(!mappings.length){ toast('Nothing to export'); return; }
   const head=['Agent Name','Agent Name (Roster)','Organization Name','Sub-Function','Team Leader','Items','Confidence %','Status','Verified','Note'];
-  const rows=mappings.map(m=>{ const org=orgOf(m.value); return [m.src,m.value||'',org,subFunctionOf(org),tlOf(m.value),m.count,m.score?Math.round(m.score*100):'',
+  const rows=mappings.map(m=>{ const org=mOrg(m); return [m.src,m.value||'',org,subFunctionOf(org),mTL(m),m.count,m.score?Math.round(m.score*100):'',
     m.tier==='hi'?'Matched':m.tier==='med'?'Suggested':'Review', m.verified?'Yes':'No', m.note||'']; });
   const csv=[head,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
@@ -888,19 +987,24 @@ function go(tab){ ['data','org','map','dash','set'].forEach(t=>el('page-'+t).cla
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 let tT;
 function toast(msg){ const t=el('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),2200); }
+
 function loadSample(){
   el('rosterInput').value=
-    'M-L-NB ARCDE-Conversion\tFamadico, Amiel Ivan\tCruz, Danny\n'+
-    'M-L-NB ISSUE Processing\tDelos Santos, Ana\tReyes, Brian\n'+
-    'M-L-NB ARCDE-Kofax\tLebita, Carla\tCruz, Danny\n'+
-    'M-L-NB ARCDE-GIWL\tYap, Alexandra\tReyes, Brian\n'+
-    'M-L-NB ARCDE-Conversion\tReyes, Anthony\tCruz, Danny\n'+
-    'M-L-NB RMCCME-Messaging And Email\tMonasaprang, Abdul Mokit\tSantos, Grace\n'+
-    'M-L-NB ARCDE-GIWL\tPangarungan, Andy\tReyes, Brian\n'+
-    'M-L-NB ISSUE Processing\tRusco, Rosemarie\tSantos, Grace';
+    'VOLUME CAPTURE[NAME]\tVOLUME CAPTURE[ORGANIZATIONNAME]\tVOLUME CAPTURE[TEAM LEADER]\n'+
+    'Famadico, Amiel Ivan\tM-L-NB ARCDE-Conversion\tCruz, Danny\n'+
+    'Delos Santos, Ana\tM-L-NB ISSUE Processing\tReyes, Brian\n'+
+    'Delos Santos, Ana\tM-L-NB ISSUE Processing\t\n'+
+    'Lebita, Carla\tM-L-NB ARCDE-Kofax\t\n'+
+    'Lebita, Carla\tM-L-NB ARCDE-Kofax\tCruz, Danny\n'+
+    'Yap, Alexandra\tM-L-NB ARCDE-GIWL\tReyes, Brian\n'+
+    'Yap, Alexandra\tMNL-ACN-PH2-IL NB ARCDE GIWL/SIWL\tPerez, Merlinda\n'+
+    'Reyes, Anthony\tM-L-NB ARCDE-Conversion\tCruz, Danny\n'+
+    'Monasaprang, Abdul Mokit\tM-L-NB RMCCME-Messaging And Email\tSantos, Grace\n'+
+    'Pangarungan, Andy\tM-L-NB ARCDE-GIWL\tReyes, Brian\n'+
+    'Rusco, Rosemarie\tM-L-NB ISSUE Processing\tSantos, Grace';
   el('sourceInput').value=
     'Amiel Ivan Famadico\nAmiel Ivan Famadico\nAna Delos Santos\nCarla Lebita\nAlexandra Yap\nTony Reyes\nAbdul Monasaprang\nAndria Pangarungan\nEstabillo, Rosemarie';
-  refreshCounts(); dbSave(); toast('Sample loaded — click Auto-map agents');
+  refreshCounts(); dbSave(); toast('Sample loaded — try Clean data, then Auto-map');
 }
 function loadOrgSample(){
   el('orgMapInput').value=
