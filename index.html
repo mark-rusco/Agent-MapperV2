@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Name Mapper</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --line:#e5e8ec; --ink:#1f2530; --muted:#6b7280;
+  --accent:#2f6f6a; --accent-soft:#e7f1f0; --accent-ink:#245853;
+  --hi:#15803d; --hi-bg:#e7f6ec; --med:#b45309; --med-bg:#fdf3e3; --lo:#b91c1c; --lo-bg:#fbeaea;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:14px}
+a{color:var(--accent)}
+.wrap{max-width:1220px;margin:0 auto;padding:22px 20px 60px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff}
+.brand h1{font-size:18px;margin:0;font-weight:650;letter-spacing:-.2px}
+.brand p{margin:0;font-size:12px;color:var(--muted)}
+
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:10px}
+.tab{border:0;background:transparent;padding:8px 15px;border-radius:7px;color:var(--muted);font-weight:550;font-size:13px;display:flex;align-items:center;gap:7px}
+.tab.active{background:var(--accent-soft);color:var(--accent-ink)}
+.tab .num{background:var(--line);color:var(--muted);border-radius:20px;padding:0 7px;font-size:11px;font-weight:600}
+.tab.active .num{background:var(--accent);color:#fff}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card h2{font-size:14px;margin:0;padding:15px 18px;border-bottom:1px solid var(--line);font-weight:650;display:flex;align-items:center;gap:9px}
+.card .body{padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+
+label.fld{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+textarea{width:100%;min-height:200px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;resize:vertical;background:#fcfcfd;color:var(--ink);font-size:13px;line-height:1.55}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.rowline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);margin-top:7px}
+.tpl{background:#f7f9f9;border:1px dashed #cfdedc;border-radius:8px;padding:7px 10px;font-size:11.5px;color:var(--accent-ink);margin-bottom:10px;font-weight:550}
+.tpl b{font-weight:700}
+
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 15px;border-radius:9px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:8px;transition:.12s}
+.btn:hover{border-color:#cfd4da;background:#fbfbfc}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#eef0f2;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:6px 11px;font-size:12px}
+
+select.mini,input.mini{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.stat .v{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.stat .k{font-size:12px;color:var(--muted);margin-top:2px}
+.stat.hi .v{color:var(--hi)} .stat.med .v{color:var(--med)} .stat.lo .v{color:var(--lo)}
+
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.search{position:relative;flex:1;min-width:180px}
+.search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 12px;font-size:12px;font-weight:600;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent-ink)}
+
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--line);background:#fafbfc;position:sticky;top:0}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.rev{background:#fffdf9}
+.srcname{font-weight:600}
+.cnt{display:inline-block;min-width:34px;text-align:center;background:#f1f3f5;border-radius:20px;padding:2px 9px;font-weight:600;font-size:12px}
+.org{font-size:12px;color:var(--muted)}
+.orgtag{display:inline-block;background:#eef2f1;color:#4b5b59;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:550}
+
+.combo{position:relative;display:flex;align-items:center;gap:6px}
+.combo input{width:100%;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.combo input.ok{border-color:#cfe3df;background:#fbfefd}
+.combo input.bad{border-color:#f0cfcf;background:#fef8f8}
+
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.badge.hi{background:var(--hi-bg);color:var(--hi)}
+.badge.med{background:var(--med-bg);color:var(--med)}
+.badge.lo{background:var(--lo-bg);color:var(--lo)}
+.badge.dup{background:#eef0f2;color:#4b5563}
+.note{font-size:11px;color:var(--muted);margin-top:3px}
+.note.warn{color:var(--med)}
+.note.smart{color:var(--accent-ink)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot.hi{background:var(--hi)} .dot.med{background:var(--med)} .dot.lo{background:var(--lo)}
+
+.chk{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty svg{opacity:.4;margin-bottom:10px}
+
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow .lab{font-weight:600}
+.setrow .desc{font-size:12px;color:var(--muted);margin-top:2px}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{display:none}
+.switch span{position:absolute;inset:0;background:#d5d9de;border-radius:20px;transition:.15s}
+.switch span:before{content:"";position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:.15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span:before{transform:translateX(18px)}
+.range{display:flex;align-items:center;gap:10px}
+.range input[type=range]{accent-color:var(--accent)}
+.pill{font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);padding:2px 8px;border-radius:20px}
+
+.hidden{display:none!important}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:550;opacity:0;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.llmtag{font-size:10px;font-weight:700;background:#eef2ff;color:#4338ca;padding:1px 6px;border-radius:5px;margin-left:5px}
+.smarttag{font-size:10px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);padding:1px 6px;border-radius:5px;margin-left:5px}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1.5 1.5L7 5"/><path d="M3 12l1.5 1.5L7 11"/><path d="M3 18l1.5 1.5L7 17"/></svg>
+      </div>
+      <div>
+        <h1>Agent Name Mapper</h1>
+        <p>Match processed-item agents to your roster &middot; offline smart-rules engine</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="data" onclick="go('data')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v6H4zM4 14h16v6H4z"/></svg>
+        Data <span class="num" id="tabNum">1</span>
+      </button>
+      <button class="tab" data-tab="org" onclick="go('org')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 21V7l6-4 6 4v14M10 9h4M10 13h4M10 17h4"/></svg>
+        Org Map
+      </button>
+      <button class="tab" data-tab="map" onclick="go('map')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v12M6 21a3 3 0 100-6 3 3 0 000 6zM18 9a3 3 0 100-6 3 3 0 000 6zM18 9c0 6-12 3-12 6"/></svg>
+        Mapping
+      </button>
+      <button class="tab" data-tab="set" onclick="go('set')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        Settings
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ DATA TAB ============ -->
+  <section id="page-data">
+    <div class="grid2">
+      <div class="card">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Roster (master list)
+        </h2>
+        <div class="body">
+          <div class="tpl">Template &rarr; <b>Agent Name</b> &nbsp;|&nbsp; <b>Organization Name</b> &nbsp; (2 columns)</div>
+          <label class="fld">Paste roster &mdash; one agent per line</label>
+          <textarea id="rosterInput" placeholder="Paste 2 columns from Excel (Agent Name  |  Organization).&#10;&#10;Famadico, Amiel Ivan&#9;Claims Team&#10;Delos Santos, Ana&#9;New Business&#10;Lebita, Carla&#9;Claims Team&#10;Ileto, Earl Justine&#9;PEGA Support&#10;Pantalunan, Maricris&#9;New Business&#10;Rusco, Rosemarie&#9;Claims Team"></textarea>
+          <div class="rowline">
+            <button class="btn sm" onclick="document.getElementById('rosterFile').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>
+              Import file
+            </button>
+            <input type="file" id="rosterFile" accept=".csv,.txt,.tsv" class="hidden">
+            <label class="hint" style="margin:0">Name col</label>
+            <select id="rosterNameCol" class="mini hidden"></select>
+            <label class="hint" style="margin:0">Org col</label>
+            <select id="rosterOrgCol" class="mini hidden"></select>
+            <span class="hint" id="rosterCount" style="margin:0">0 names</span>
+          </div>
+          <p class="hint">Paste both columns directly from Excel (Tab-separated). Agent Name accepts <b>Lastname, Firstname</b> or <b>First Last</b>. Organization is optional but recommended.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="13" width="3" height="5"/></svg>
+          Processed Items (source)
+        </h2>
+        <div class="body">
+          <div class="tpl">Template &rarr; <b>Name</b> only &nbsp; (1 column)</div>
+          <label class="fld">Paste source agent names &mdash; one item per line</label>
+          <textarea id="sourceInput" placeholder="Amiel Ivan Famadico&#10;Ana Delos Santos&#10;Carla Lebita&#10;Earl Justine Ileto&#10;Maricris Pantaluna&#10;Estabillo, Rosemarie"></textarea>
+          <div class="rowline">
+            <button class="btn sm" onclick="document.getElementById('sourceFile').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>
+              Import file
+            </button>
+            <input type="file" id="sourceFile" accept=".csv,.txt,.tsv" class="hidden">
+            <span class="hint" id="sourceCount" style="margin:0">0 rows</span>
+          </div>
+          <p class="hint">Each line = one processed item. The app auto-counts items per agent, then maps that agent to your roster.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rowline" style="justify-content:flex-end;margin-top:18px">
+      <button class="btn ghost" onclick="loadSample()">Load sample data</button>
+      <button class="btn primary" onclick="runMapping()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg>
+        Auto-map agents
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ ORG MAP TAB ============ -->
+  <section id="page-org" class="hidden">
+    <div class="grid2">
+      <div class="card">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 21V7l6-4 6 4v14M10 9h4M10 13h4M10 17h4"/></svg>
+          Organization &rarr; Sub-Function
+        </h2>
+        <div class="body">
+          <div class="tpl">Template &rarr; <b>Organization Name</b> &nbsp;|&nbsp; <b>Sub-Function</b> &nbsp; (2 columns)</div>
+          <label class="fld">Paste your Org lookup &mdash; one per line</label>
+          <textarea id="orgMapInput" placeholder="Paste 2 columns from Excel (Organization Name  |  Sub-Function).&#10;&#10;M-L-NB ISSUE Processing&#9;Issue&#10;M-L-NB ARCDE-Kofax&#9;ARCDE&#10;M-L-NB RMCCME-Messaging And Email&#9;RMCCME&#10;IND-ACN-PH1-IL-New Business RMCCME&#9;RMCCME&#10;M-L-NB ARCDE-Conversion&#9;ARCDE&#10;M-L-NB ARCDE-ALIP DE&#9;ARCDE&#10;M-L-NB ARCDE-GIWL&#9;ARCDE"></textarea>
+          <div class="rowline">
+            <button class="btn sm" onclick="document.getElementById('orgMapFile').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>
+              Import file
+            </button>
+            <input type="file" id="orgMapFile" accept=".csv,.txt,.tsv" class="hidden">
+            <label class="hint" style="margin:0">Org col</label>
+            <select id="orgMapOrgCol" class="mini hidden"></select>
+            <label class="hint" style="margin:0">Sub-Func col</label>
+            <select id="orgMapSubCol" class="mini hidden"></select>
+            <span class="hint" id="orgMapCount" style="margin:0">0 entries</span>
+          </div>
+          <p class="hint">This lookup auto-fills <b>Sub-Function</b> for each agent based on their Organization from the roster. Paste both columns straight from Excel (Tab-separated).</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Loaded Org Lookup
+        </h2>
+        <div class="body" style="padding:0">
+          <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
+            <table>
+              <thead><tr><th>Organization Name</th><th style="width:130px">Sub-Function</th></tr></thead>
+              <tbody id="orgMapBody"></tbody>
+            </table>
+            <div class="empty" id="orgMapEmpty">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M6 21V7l6-4 6 4v14"/></svg>
+              <div>Paste your Organization &amp; Sub-Function list on the left.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rowline" style="justify-content:space-between;margin-top:18px">
+      <button class="btn ghost" onclick="loadOrgSample()">Load sample org list</button>
+      <button class="btn primary" onclick="applyOrgMap()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+        Apply &amp; go to Mapping
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ MAP TAB ============ -->
+  <section id="page-map" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="v" id="stTotal">0</div><div class="k">Source agents</div></div>
+      <div class="stat hi"><div class="v" id="stHi">0</div><div class="k">Auto-matched</div></div>
+      <div class="stat med"><div class="v" id="stMed">0</div><div class="k">Suggested</div></div>
+      <div class="stat lo"><div class="v" id="stLo">0</div><div class="k">Needs review</div></div>
+      <div class="stat"><div class="v" id="stItems">0</div><div class="k">Items to count</div></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="searchBox" placeholder="Search agent..." oninput="renderTable()">
+      </div>
+      <select id="orgFilter" class="mini" onchange="renderTable()" title="Filter by organization"><option value="">All organizations</option></select>
+      <div class="seg" id="filterSeg">
+        <button class="on" data-f="all" onclick="setFilter('all')">All</button>
+        <button data-f="hi" onclick="setFilter('hi')">Matched</button>
+        <button data-f="med" onclick="setFilter('med')">Suggested</button>
+        <button data-f="lo" onclick="setFilter('lo')">Review</button>
+      </div>
+      <button class="btn sm" onclick="acceptAll('hi')">Accept matched</button>
+      <button class="btn sm" onclick="acceptAll('med')">Accept suggested</button>
+      <button class="btn sm primary" onclick="exportCSV()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg>
+        Export CSV
+      </button>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:34px"><input type="checkbox" class="chk" id="verifyAll" onchange="toggleVerifyAll(this.checked)" title="Verify all visible"></th>
+            <th>Source Agent</th>
+            <th style="width:70px">Items</th>
+            <th>Mapped Roster Name</th>
+            <th style="width:150px">Organization</th>
+            <th style="width:110px">Sub-Function</th>
+            <th style="width:130px">Confidence</th>
+          </tr>
+        </thead>
+        <tbody id="mapBody"></tbody>
+      </table>
+      <div class="empty" id="mapEmpty">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v12M6 21a3 3 0 100-6 3 3 0 000 6zM18 9a3 3 0 100-6 3 3 0 000 6zM18 9c0 6-12 3-12 6"/></svg>
+        <div>No mapping yet. Add data in the <b>Data</b> tab and run <b>Auto-map</b>.</div>
+      </div>
+    </div>
+    <datalist id="rosterList"></datalist>
+  </section>
+
+  <!-- ============ SETTINGS TAB ============ -->
+  <section id="page-set" class="hidden">
+    <div class="card" style="max-width:760px">
+      <h2>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        Matching Settings
+      </h2>
+      <div class="body">
+
+        <div class="setrow">
+          <div>
+            <div class="lab">Offline Smart-Rules booster <span class="smarttag">NO INTERNET</span></div>
+            <div class="desc">Nickname expansion, initials matching, phonetic (Soundex) typo catching, and married-name detection. Runs 100% inside this file &mdash; nothing to install, nothing to block.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="smartToggle" checked onchange="settings.smart=this.checked;dbSaveDebounced()"><span></span></label>
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="lab">Auto-match threshold <span class="pill" id="hiVal">90%</span></div>
+            <div class="desc">Scores at or above this are auto-mapped (green). Higher = stricter.</div>
+          </div>
+          <div class="range"><input type="range" min="70" max="99" value="90" id="hiRange" oninput="hiVal.textContent=this.value+'%';settings.hi=this.value/100" onchange="dbSaveDebounced()"></div>
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="lab">Suggestion threshold <span class="pill" id="medVal">72%</span></div>
+            <div class="desc">Below this, a name is flagged as <b>Needs review</b> instead of suggested.</div>
+          </div>
+          <div class="range"><input type="range" min="50" max="89" value="72" id="medRange" oninput="medVal.textContent=this.value+'%';settings.med=this.value/100" onchange="dbSaveDebounced()"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card" style="max-width:760px;margin-top:16px">
+      <h2>What the Smart-Rules booster does</h2>
+      <div class="body" style="color:var(--muted);font-size:13px">
+        <p style="margin-top:0"><b style="color:var(--ink)">Reorder &amp; comma format</b> &mdash; <code>Amiel Ivan Famadico</code> = <code>Famadico, Amiel Ivan</code>.</p>
+        <p><b style="color:var(--ink)">Nicknames</b> &mdash; <code>Bob</code>&rarr;Robert, <code>Tony</code>&rarr;Anthony, <code>Liz</code>&rarr;Elizabeth (60+ built in).</p>
+        <p><b style="color:var(--ink)">Initials</b> &mdash; <code>E J Ileto</code> matches <code>Ileto, Earl Justine</code>.</p>
+        <p><b style="color:var(--ink)">Phonetic typos</b> &mdash; Soundex catches <code>Smyth</code>=Smith, <code>Pantaluna</code>=Pantalunan.</p>
+        <p style="margin-bottom:0"><b style="color:var(--ink)">Married-name flag</b> &mdash; when only the first name matches (changed surname), it's flagged <span class="badge lo" style="font-size:10px">Review</span> with a note instead of a wrong auto-match.</p>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:760px;margin-top:16px">
+      <h2>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        Local Database <span class="smarttag">OFFLINE</span>
+      </h2>
+      <div class="body">
+        <div class="setrow">
+          <div>
+            <div class="lab">Auto-save <span class="pill" id="dbBadge">ON</span></div>
+            <div class="desc" id="dbStatus">No saved data yet.</div>
+          </div>
+          <button class="btn sm" onclick="dbSave();toast('Saved to local database')">Save now</button>
+        </div>
+        <div class="setrow">
+          <div>
+            <div class="lab">Backup / Restore</div>
+            <div class="desc">Export your roster + org map as a file (to share or move to another PC), or restore a backup.</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm" onclick="dbExportBackup()">Export backup</button>
+            <button class="btn sm" onclick="document.getElementById('dbImportFile').click()">Restore</button>
+            <input type="file" id="dbImportFile" accept=".json" class="hidden" onchange="if(this.files[0])dbImportBackup(this.files[0])">
+          </div>
+        </div>
+        <div class="setrow">
+          <div>
+            <div class="lab" style="color:var(--lo)">Clear database</div>
+            <div class="desc">Remove the saved roster and organization mapping from this browser.</div>
+          </div>
+          <button class="btn sm" style="color:var(--lo);border-color:#f0cfcf" onclick="dbClear()">Clear</button>
+        </div>
+        <p class="hint" style="margin-top:12px">Your data is stored privately in this browser only &mdash; nothing is uploaded anywhere. It stays saved even after you close the file. Roster &amp; Organization mapping persist automatically; you only need to paste new Source data each time.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================ LOCAL DATABASE (offline, browser storage) */
+const DB_KEY='agentMapperDB_v1';
+let dbSaveTimer;
+function dbSave(){
+  try{
+    const data={
+      roster: document.getElementById('rosterInput').value,
+      rosterNameCol: document.getElementById('rosterNameCol').value,
+      rosterOrgCol: document.getElementById('rosterOrgCol').value,
+      orgMap: document.getElementById('orgMapInput').value,
+      orgMapOrgCol: document.getElementById('orgMapOrgCol').value,
+      orgMapSubCol: document.getElementById('orgMapSubCol').value,
+      settings: settings,
+      savedAt: new Date().toISOString()
+    };
+    localStorage.setItem(DB_KEY, JSON.stringify(data));
+    dbStatus(data.savedAt);
+  }catch(e){ /* storage may be blocked */ }
+}
+function dbSaveDebounced(){ clearTimeout(dbSaveTimer); dbSaveTimer=setTimeout(dbSave,500); }
+function dbLoad(){
+  try{
+    const raw=localStorage.getItem(DB_KEY);
+    if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(d.roster) document.getElementById('rosterInput').value=d.roster;
+    if(d.orgMap) document.getElementById('orgMapInput').value=d.orgMap;
+    if(d.settings){ Object.assign(settings,d.settings); }
+    // restore column selections after refresh builds them
+    /* ===== startup: load local database if present ===== */
+if(!dbLoad()){ refreshCounts(); refreshOrgMapCounts(); }
+    if(d.rosterNameCol!=null){const s=document.getElementById('rosterNameCol'); if(!s.classList.contains('hidden'))s.value=d.rosterNameCol;}
+    if(d.rosterOrgCol!=null){const s=document.getElementById('rosterOrgCol'); if(!s.classList.contains('hidden'))s.value=d.rosterOrgCol;}
+    if(d.orgMapOrgCol!=null){const s=document.getElementById('orgMapOrgCol'); if(!s.classList.contains('hidden'))s.value=d.orgMapOrgCol;}
+    if(d.orgMapSubCol!=null){const s=document.getElementById('orgMapSubCol'); if(!s.classList.contains('hidden'))s.value=d.orgMapSubCol;}
+    // restore settings UI
+    const hr=document.getElementById('hiRange'); if(hr){hr.value=Math.round(settings.hi*100);document.getElementById('hiVal').textContent=hr.value+'%';}
+    const mr=document.getElementById('medRange'); if(mr){mr.value=Math.round(settings.med*100);document.getElementById('medVal').textContent=mr.value+'%';}
+    const st=document.getElementById('smartToggle'); if(st)st.checked=settings.smart;
+    dbStatus(d.savedAt);
+    return true;
+  }catch(e){ return false; }
+}
+function dbClear(){
+  if(!confirm('Clear the saved roster and organization mapping from this browser? This cannot be undone.')) return;
+  localStorage.removeItem(DB_KEY);
+  document.getElementById('rosterInput').value='';
+  document.getElementById('orgMapInput').value='';
+  refreshCounts(); refreshOrgMapCounts(); renderOrgMap();
+  dbStatus(null);
+  toast('Local database cleared');
+}
+function dbStatus(iso){
+  const el=document.getElementById('dbStatus'); if(!el) return;
+  if(!iso){ el.textContent='No saved data yet.'; el.style.color='var(--muted)'; return; }
+  const d=new Date(iso);
+  const rN=document.getElementById('rosterInput').value.split('\n').filter(l=>l.trim()).length;
+  const oN=document.getElementById('orgMapInput').value.split('\n').filter(l=>l.trim()).length;
+  el.style.color='var(--hi)';
+  el.textContent=`Saved · ${rN} roster names, ${oN} org rules · ${d.toLocaleString()}`;
+  const badge=document.getElementById('dbBadge'); if(badge){ badge.classList.remove('hidden'); }
+}
+function dbExportBackup(){
+  const raw=localStorage.getItem(DB_KEY)||'{}';
+  const blob=new Blob([raw],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='agent-mapper-backup.json'; a.click();
+  toast('Backup file downloaded');
+}
+function dbImportBackup(file){
+  const r=new FileReader();
+  r.onload=e=>{ try{ localStorage.setItem(DB_KEY,e.target.result); dbLoad(); renderOrgMap(); toast('Backup restored'); }catch(err){ toast('Invalid backup file'); } };
+  r.readAsText(file);
+}
+
+/* ============================================================ STATE */
+const settings = { hi:0.90, med:0.72, smart:true };
+let roster = [];      // [{raw, org, first, last, tokens}]
+let orgMap = {};      // normalized org name -> sub-function
+let mappings = [];
+let filter = 'all';
+const TOK = 0.82;
+
+/* ============================================================ SIMILARITY */
+function jaro(s1,s2){
+  if(s1===s2) return 1;
+  const m=Math.floor(Math.max(s1.length,s2.length)/2)-1;
+  const a=new Array(s1.length).fill(false), b=new Array(s2.length).fill(false);
+  let mt=0;
+  for(let i=0;i<s1.length;i++){const lo=Math.max(0,i-m),hi=Math.min(i+m+1,s2.length);for(let j=lo;j<hi;j++){if(!b[j]&&s1[i]===s2[j]){a[i]=b[j]=true;mt++;break;}}}
+  if(!mt) return 0;
+  let t=0,k=0;
+  for(let i=0;i<s1.length;i++){if(a[i]){while(!b[k])k++;if(s1[i]!==s2[k])t++;k++;}}
+  t/=2;
+  return (mt/s1.length+mt/s2.length+(mt-t)/mt)/3;
+}
+function jw(a,b){a=a||'';b=b||'';const j=jaro(a,b);let p=0;const mx=Math.min(4,a.length,b.length);while(p<mx&&a[p]===b[p])p++;return j+p*0.1*(1-j);}
+
+/* --- Smart-Rules primitives (offline) --- */
+function soundex(s){
+  s=(s||'').toUpperCase().replace(/[^A-Z]/g,'');
+  if(!s) return '';
+  const c={B:1,F:1,P:1,V:1,C:2,G:2,J:2,K:2,Q:2,S:2,X:2,Z:2,D:3,T:3,L:4,M:5,N:5,R:6};
+  let out=s[0], prev=c[s[0]]||0;
+  for(let i=1;i<s.length;i++){const cd=c[s[i]]||0;if(cd&&cd!==prev)out+=cd;if(s[i]!=='H'&&s[i]!=='W')prev=cd;if(out.length>=4)break;}
+  return (out+'000').slice(0,4);
+}
+const NICK={bob:'robert',rob:'robert',robbie:'robert',bert:'robert',bill:'william',will:'william',willy:'william',rick:'richard',ricky:'richard',dick:'richard',rich:'richard',jim:'james',jimmy:'james',jamie:'james',jack:'john',johnny:'john',jon:'john',mike:'michael',mikey:'michael',mick:'michael',tom:'thomas',tommy:'thomas',tony:'anthony',chris:'christopher',dave:'david',davey:'david',dan:'daniel',danny:'daniel',joe:'joseph',joey:'joseph',ed:'edward',eddie:'edward',ted:'edward',teddy:'edward',ken:'kenneth',kenny:'kenneth',steve:'stephen',stevie:'stephen',greg:'gregory',matt:'matthew',nat:'nathaniel',nate:'nathaniel',sam:'samuel',sammy:'samuel',ben:'benjamin',benny:'benjamin',alex:'alexander',andy:'andrew',drew:'andrew',pat:'patrick',pete:'peter',ray:'raymond',ron:'ronald',ronnie:'ronald',fred:'frederick',freddie:'frederick',gabe:'gabriel',nick:'nicholas',phil:'philip',vince:'vincent',tim:'timothy',frank:'francis',beth:'elizabeth',liz:'elizabeth',lizzy:'elizabeth',betty:'elizabeth',eliza:'elizabeth',cathy:'catherine',cath:'catherine',kate:'katherine',katie:'katherine',kathy:'katherine',peggy:'margaret',meg:'margaret',maggie:'margaret',sue:'susan',susie:'susan',cindy:'cynthia',trish:'patricia',patty:'patricia',jen:'jennifer',jenny:'jennifer',becky:'rebecca',mandy:'amanda',sandy:'sandra',angie:'angelica',gab:'gabriella',ella:'gabriella',chris_f:'christina',tina:'cristina',cris:'cristina',cristy:'cristina',rose:'rosemarie',rosie:'rosemarie',marie:'maria',mary:'maria',che:'rachel',rach:'rachel'};
+function canon(t){return NICK[t]||t;}
+
+function tokenize(n){
+  return (n||'').toLowerCase().replace(/[.,]/g,' ').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+}
+function parseName(raw, org){
+  raw=(raw||'').trim();
+  let first='', last='';
+  if(raw.includes(',')){
+    const p=raw.split(',');
+    const lt=tokenize(p[0]); last=lt[lt.length-1]||'';
+    const gt=tokenize(p.slice(1).join(' ')); first=gt[0]||'';
+  } else {
+    const t=tokenize(raw); first=t[0]||''; last=t[t.length-1]||'';
+  }
+  return { raw, org:(org||'').trim(), first, last, tokens:tokenize(raw) };
+}
+
+/* token similarity with smart booster */
+function tokSim(a,b){
+  if(!settings.smart) return jw(a,b);
+  const ca=canon(a), cb=canon(b);
+  let s=jw(ca,cb);
+  if((a.length===1||b.length===1) && a[0]===b[0]) s=Math.max(s,0.90);                 // initials
+  if(s<0.86 && ca.length>2 && cb.length>2 && soundex(ca)===soundex(cb)) s=Math.max(s,0.87); // phonetic
+  return s;
+}
+function scorePair(src, ros){
+  if(!ros.tokens.length || !src.tokens.length) return 0;
+  let rs=0; ros.tokens.forEach(rt=>{let bb=0;src.tokens.forEach(st=>bb=Math.max(bb,tokSim(rt,st)));rs+=bb>=TOK?bb:0;}); rs/=ros.tokens.length;
+  let ss=0; src.tokens.forEach(st=>{let bb=0;ros.tokens.forEach(rt=>bb=Math.max(bb,tokSim(st,rt)));ss+=bb>=TOK?bb:0;}); ss/=src.tokens.length;
+  return 0.75*rs + 0.25*ss;
+}
+function buildNote(src, ros, score){
+  if(!ros) return {txt:'',cls:''};
+  const firstMatch = tokSim(src.first, ros.first) >= 0.88;
+  const lastMatch  = tokSim(src.last, ros.last) >= 0.86;
+  if(firstMatch && !lastMatch && score < settings.hi) return {txt:'Possible name change (marriage) — verify', cls:'warn'};
+  if(settings.smart && src.first && ros.first && NICK[src.first]===ros.first) return {txt:'Nickname matched ('+src.first+' → '+ros.first+')', cls:'smart'};
+  if(settings.smart && lastMatch && src.last!==ros.last && soundex(src.last)===soundex(ros.last)) return {txt:'Phonetic/spelling variance — verify', cls:'smart'};
+  const exact = ros.tokens.every(rt=>src.tokens.some(st=>st===rt));
+  if(score >= settings.med && !exact) return {txt:'Spelling variance — verify', cls:'warn'};
+  return {txt:'',cls:''};
+}
+
+/* ============================================================ MAPPING */
+function computeSuggestions(p){
+  return roster.map(r=>({raw:r.raw, org:r.org, score:scorePair(p,r), ros:r})).sort((a,b)=>b.score-a.score).slice(0,8);
+}
+function tierOf(s){ return s>=settings.hi?'hi':s>=settings.med?'med':'lo'; }
+
+function runMapping(){
+  // ROSTER
+  const rt=document.getElementById('rosterInput').value;
+  const nameCol=+document.getElementById('rosterNameCol').value||0;
+  const orgCol=document.getElementById('rosterOrgCol').value;
+  roster = rt.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).map(line=>{
+    if(rosterColumns>1){
+      const c=splitCells(line);
+      return parseName((c[nameCol]||'').trim(), orgCol!==''?(c[+orgCol]||'').trim():'');
+    }
+    return parseName(line.trim(),'');
+  }).filter(r=>r.raw);
+  if(!roster.length){ toast('Add roster names first'); return; }
+
+  // SOURCE (name only, auto-count)
+  const agg={};
+  document.getElementById('sourceInput').value.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim())
+    .forEach(name=>{ name=name.trim(); if(name) agg[name]=(agg[name]||0)+1; });
+  if(!Object.keys(agg).length){ toast('Add source agent names first'); return; }
+
+  mappings = Object.keys(agg).map(src=>{
+    const p=parseName(src,'');
+    const sug=computeSuggestions(p);
+    const best=sug[0]||{score:0,raw:'',org:'',ros:null};
+    const tier=tierOf(best.score);
+    const note=buildNote(p,best.ros,best.score);
+    return { src, srcParsed:p, count:agg[src], suggestions:sug,
+      value: tier==='lo'?'':best.raw, org: tier==='lo'?'':best.org,
+      score:best.score, tier, note:note.txt, noteCls:note.cls, verified:false };
+  }).sort((a,b)=> a.tier===b.tier ? b.count-a.count : ({lo:0,med:1,hi:2})[a.tier]-({lo:0,med:1,hi:2})[b.tier]);
+
+  buildOrgMap();
+  buildRosterDatalist(); buildOrgFilter();
+  go('map'); renderTable(); renderStats();
+  const boosted = settings.smart ? ' (smart-rules on)' : '';
+  toast(`Mapped ${mappings.length} agents${boosted}`);
+}
+
+/* ============================================================ COLUMN / FILE HELPERS */
+let rosterColumns=1, sourceColumns=1;
+function splitCells(line){
+  if(line.includes('\t')) return line.split('\t');
+  if(line.includes(';'))  return line.split(';');
+  if(line.includes('|'))  return line.split('|');
+  return [line];
+}
+function detectColumns(text){ const f=text.split('\n').find(l=>l.trim())||''; return splitCells(f).length; }
+function refreshCounts(){
+  const rt=document.getElementById('rosterInput').value;
+  const st=document.getElementById('sourceInput').value;
+  document.getElementById('rosterCount').textContent = rt.split('\n').filter(l=>l.trim()).length+' names';
+  document.getElementById('sourceCount').textContent = st.split('\n').filter(l=>l.trim()).length+' rows';
+  rosterColumns=detectColumns(rt);
+  const header=splitCells(rt.split('\n').find(l=>l.trim())||'');
+  const nameSel=document.getElementById('rosterNameCol'), orgSel=document.getElementById('rosterOrgCol');
+  if(rosterColumns>1){
+    nameSel.classList.remove('hidden'); orgSel.classList.remove('hidden');
+    const opts=header.map((h,i)=>`<option value="${i}">Col ${i+1}: ${(h||'').trim().slice(0,14)||'—'}</option>`).join('');
+    nameSel.innerHTML=opts; orgSel.innerHTML='<option value="">None</option>'+opts;
+    nameSel.value=0; orgSel.value=Math.min(1,rosterColumns-1);
+  } else { nameSel.classList.add('hidden'); orgSel.classList.add('hidden'); }
+}
+function wireFile(inputId,textId){
+  document.getElementById(inputId).addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=ev=>{
+      let txt=ev.target.result.trim();
+      if(f.name.toLowerCase().endsWith('.csv')) txt=txt.replace(/,/g,'\t'); // treat csv cols as tab for splitCells
+      document.getElementById(textId).value=txt; refreshCounts(); toast('File loaded');
+    };
+    r.readAsText(f);
+  });
+}
+wireFile('rosterFile','rosterInput'); wireFile('sourceFile','sourceInput'); wireFile('orgMapFile','orgMapInput');
+document.getElementById('rosterInput').addEventListener('input',()=>{refreshCounts();dbSaveDebounced();});
+document.getElementById('sourceInput').addEventListener('input',refreshCounts);
+document.getElementById('orgMapInput').addEventListener('input',()=>{refreshOrgMapCounts();dbSaveDebounced();});
+['rosterNameCol','rosterOrgCol','orgMapOrgCol','orgMapSubCol'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',dbSaveDebounced);});
+
+/* ============================================================ RENDER */
+function buildRosterDatalist(){
+  document.getElementById('rosterList').innerHTML = roster.map(r=>`<option value="${esc(r.raw)}"></option>`).join('');
+}
+function buildOrgFilter(){
+  const orgs=[...new Set(roster.map(r=>r.org).filter(Boolean))].sort();
+  const sel=document.getElementById('orgFilter');
+  sel.innerHTML='<option value="">All organizations</option>'+orgs.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('');
+  sel.classList.toggle('hidden', orgs.length===0);
+}
+function orgOf(value){ const r=roster.find(x=>x.raw===value); return r?r.org:''; }
+function normOrg(s){ return (s||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+function subFunctionOf(org){ if(!org) return ''; return orgMap[normOrg(org)]||''; }
+
+/* --- Org Map (Organization -> Sub-Function) --- */
+let orgMapColumns=1;
+function buildOrgMap(){
+  orgMap={};
+  const txt=document.getElementById('orgMapInput').value;
+  const oCol=+document.getElementById('orgMapOrgCol').value||0;
+  const sCol=document.getElementById('orgMapSubCol').value;
+  txt.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).forEach(line=>{
+    let org=line, sub='';
+    if(orgMapColumns>1){ const c=splitCells(line); org=(c[oCol]||'').trim(); sub=sCol!==''?(c[+sCol]||'').trim():''; }
+    if(org) orgMap[normOrg(org)]={org, sub};
+  });
+  // flatten to sub only for lookup, keep display list separately
+  const disp=Object.values(orgMap);
+  orgMap={}; disp.forEach(d=>orgMap[normOrg(d.org)]=d.sub);
+  orgMapDisplay=disp;
+}
+let orgMapDisplay=[];
+function refreshOrgMapCounts(){
+  const txt=document.getElementById('orgMapInput').value;
+  document.getElementById('orgMapCount').textContent=txt.split('\n').filter(l=>l.trim()).length+' entries';
+  orgMapColumns=detectColumns(txt);
+  const header=splitCells(txt.split('\n').find(l=>l.trim())||'');
+  const oSel=document.getElementById('orgMapOrgCol'), sSel=document.getElementById('orgMapSubCol');
+  if(orgMapColumns>1){
+    oSel.classList.remove('hidden'); sSel.classList.remove('hidden');
+    const opts=header.map((h,i)=>`<option value="${i}">Col ${i+1}: ${(h||'').trim().slice(0,14)||'—'}</option>`).join('');
+    oSel.innerHTML=opts; sSel.innerHTML='<option value="">None</option>'+opts;
+    oSel.value=0; sSel.value=Math.min(1,orgMapColumns-1);
+  } else { oSel.classList.add('hidden'); sSel.classList.add('hidden'); }
+  renderOrgMap();
+}
+function renderOrgMap(){
+  buildOrgMap();
+  const body=document.getElementById('orgMapBody');
+  document.getElementById('orgMapEmpty').classList.toggle('hidden', orgMapDisplay.length>0);
+  body.innerHTML=orgMapDisplay.map(d=>`<tr><td>${esc(d.org)}</td><td>${d.sub?`<span class="orgtag" style="background:#eef2ff;color:#4338ca">${esc(d.sub)}</span>`:'<span class="org">—</span>'}</td></tr>`).join('');
+}
+function applyOrgMap(){
+  buildOrgMap();
+  if(mappings.length){ renderTable(); toast(`Applied ${orgMapDisplay.length} org rules`); go('map'); }
+  else { toast(`Saved ${orgMapDisplay.length} org rules — now add data & auto-map`); go('data'); }
+}
+function loadOrgSample(){
+  document.getElementById('orgMapInput').value =
+`M-L-NB ISSUE Processing\tIssue
+M-L-NB ARCDE-Kofax\tARCDE
+M-L-NB RMCCME-Messaging And Email\tRMCCME
+IND-ACN-PH1-IL-New Business RMCCME\tRMCCME
+M-L-NB ARCDE-Conversion\tARCDE
+M-L-NB ARCDE-ALIP DE\tARCDE
+MNL-ACN-PH2-IL NB ARCDE GIWL/SIWL\tARCDE
+M-L-NB ARCDE-GIWL\tARCDE
+MNL-ACN-PH2-IL NB ISSUE Processing\tIssue
+MNL-ACN-PH2-IL NB RMCCME Requirements Mgt\tRMCCME
+IND-ACN-PH1-IL-New Business ISSUE\tIssue
+M-L-NB ISSUE NBPM\tIPM
+MNL-ACN-PH2-IL NB ARCDE Kofax\tARCDE
+M-L-NB RMCCME-Case Coordination\tRMCCME
+M-L-NB RMCCME-Requirements Mgt\tRMCCME`;
+  refreshOrgMapCounts(); dbSave(); toast('Sample org list loaded');
+}
+function badge(tier){
+  const label=tier==='hi'?'Matched':tier==='med'?'Suggested':'Review';
+  return `<span class="badge ${tier}"><span class="dot ${tier}"></span>${label}</span>`;
+}
+function renderTable(){
+  const q=(document.getElementById('searchBox').value||'').toLowerCase();
+  const orgF=document.getElementById('orgFilter').value;
+  const body=document.getElementById('mapBody');
+  const list=mappings.filter(m=>{
+    if(filter!=='all'&&m.tier!==filter) return false;
+    if(orgF && orgOf(m.value)!==orgF) return false;
+    if(q && !(m.src.toLowerCase().includes(q)||(m.value||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  document.getElementById('mapEmpty').classList.toggle('hidden', mappings.length>0);
+  const usage={}; mappings.forEach(m=>{ if(m.value) usage[m.value]=(usage[m.value]||0)+1; });
+
+  body.innerHTML=list.map(m=>{
+    const gi=mappings.indexOf(m);
+    const valid=m.value&&roster.some(r=>r.raw===m.value);
+    const dup=m.value&&usage[m.value]>1;
+    const pct=Math.round(m.score*100);
+    const org=orgOf(m.value);
+    return `<tr class="${m.tier==='lo'?'rev':''}">
+      <td><input type="checkbox" class="chk" ${m.verified?'checked':''} onchange="setVerified(${gi},this.checked)"></td>
+      <td><div class="srcname">${esc(m.src)}</div>${m.note?`<div class="note ${m.noteCls}">${esc(m.note)}</div>`:''}</td>
+      <td><span class="cnt">${m.count}</span></td>
+      <td><div class="combo">
+        ${m.tier==='lo'
+          ? `<datalist id="dl${gi}">${m.suggestions.map(s=>`<option value="${esc(s.raw)}">${Math.round(s.score*100)}% match</option>`).join('')}</datalist>
+             <input list="dl${gi}" value="${esc(m.value)}" class="${valid?'ok':(m.value?'bad':'')}" placeholder="Pick a suggested name..." onchange="setValue(${gi},this.value)">`
+          : `<input list="rosterList" value="${esc(m.value)}" class="${valid?'ok':(m.value?'bad':'')}" placeholder="Type or pick roster name..." onchange="setValue(${gi},this.value)">`}
+        ${dup?'<span class="badge dup" title="Used by more than one source">dup</span>':''}
+      </div></td>
+      <td>${org?`<span class="orgtag">${esc(org)}</span>`:'<span class="org">—</span>'}</td>
+      <td>${(()=>{const sf=subFunctionOf(org);return sf?`<span class="orgtag" style="background:#eef2ff;color:#4338ca">${esc(sf)}</span>`:(org?'<span class="org" style="color:var(--lo)">no match</span>':'<span class="org">—</span>');})()}</td>
+      <td>${badge(m.tier)} <span class="note" style="margin:0">${m.score?pct+'%':''}</span></td>
+    </tr>`;
+  }).join('');
+}
+function renderStats(){
+  const hi=mappings.filter(m=>m.tier==='hi').length;
+  const med=mappings.filter(m=>m.tier==='med').length;
+  const lo=mappings.filter(m=>m.tier==='lo').length;
+  stTotal.textContent=mappings.length; stHi.textContent=hi; stMed.textContent=med; stLo.textContent=lo;
+  stItems.textContent=mappings.reduce((s,m)=>s+m.count,0);
+  document.getElementById('tabNum').textContent=mappings.length||1;
+}
+
+/* ============================================================ ROW ACTIONS */
+function setValue(i,v){ mappings[i].value=v.trim(); if(roster.some(r=>r.raw===mappings[i].value)) mappings[i].verified=true; renderTable(); renderStats(); }
+function setVerified(i,c){ mappings[i].verified=c; }
+function setFilter(f){ filter=f; document.querySelectorAll('#filterSeg button').forEach(b=>b.classList.toggle('on',b.dataset.f===f)); renderTable(); }
+function acceptAll(tier){ let n=0; mappings.forEach(m=>{if(m.tier===tier&&m.suggestions[0]){m.value=m.suggestions[0].raw;m.verified=true;n++;}}); renderTable(); renderStats(); toast(`Accepted ${n} ${tier==='hi'?'matched':'suggested'} mappings`); }
+function toggleVerifyAll(c){
+  const q=(document.getElementById('searchBox').value||'').toLowerCase();
+  const orgF=document.getElementById('orgFilter').value;
+  mappings.forEach(m=>{ const show=(filter==='all'||m.tier===filter)&&(!q||m.src.toLowerCase().includes(q))&&(!orgF||orgOf(m.value)===orgF); if(show&&m.value)m.verified=c; });
+  renderTable();
+}
+
+/* ============================================================ EXPORT */
+function exportCSV(){
+  if(!mappings.length){ toast('Nothing to export'); return; }
+  const head=['Agent Name','Agent Name (Roster)','Organization Name','Sub-Function','Items','Confidence %','Status','Verified','Note'];
+  const rows=mappings.map(m=>[m.src,m.value||'',orgOf(m.value),subFunctionOf(orgOf(m.value)),m.count,m.score?Math.round(m.score*100):'',
+    m.tier==='hi'?'Matched':m.tier==='med'?'Suggested':'Review', m.verified?'Yes':'No', m.note||'']);
+  const csv=[head,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='agent-mapping.csv'; a.click();
+  toast('Exported agent-mapping.csv');
+}
+
+/* ============================================================ PLUMBING */
+function go(tab){ ['data','org','map','set'].forEach(t=>document.getElementById('page-'+t).classList.toggle('hidden',t!==tab)); document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab)); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+let tT; function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),2200); }
+function loadSample(){
+  document.getElementById('rosterInput').value =
+`Famadico, Amiel Ivan\tClaims Team
+Delos Santos, Ana\tNew Business
+Lebita, Carla\tClaims Team
+Ileto, Earl Justine\tPEGA Support
+Pantalunan, Maricris\tNew Business
+Rusco, Rosemarie\tClaims Team
+Cruz, Robert James\tPEGA Support
+Reyes, Anthony\tNew Business
+Smith, Kenneth\tClaims Team
+Garcia, Angelica\tPEGA Support`;
+  document.getElementById('sourceInput').value =
+`Amiel Ivan Famadico
+Amiel Ivan Famadico
+Ana Delos Santos
+Carla Lebita
+Earl Justine Ileto
+Earl Justine Ileto
+E J Ileto
+Maricris Pantaluna
+Estabillo, Rosemarie
+Bob Cruz
+Tony Reyes
+Kenneth Smyth
+Angelica Garcia`;
+  refreshCounts(); dbSave(); toast('Sample loaded — click Auto-map agents');
+}
+refreshCounts(); refreshOrgMapCounts();
+</script>
+</body>
+</html>
