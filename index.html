@@ -147,122 +147,177 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
       <div><h1>Agent Name Mapper</h1><p>Match processed-item agents to your roster · offline smart-rules engine</p></div>
     </div>
     <div class="tabs">
-      <button class="tab active" data-tab="data" onclick="go('data')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v6H4zM4 14h16v6H4z"/></svg> Data <span class="num" id="tabNum">1</span></button>
+      <button class="tab active" data-tab="roster" onclick="go('roster')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Roster <span class="num" id="rosterTabNum">0</span></button>
+      <button class="tab" data-tab="source" onclick="go('source')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="13" width="3" height="5"/></svg> Source <span class="num" id="sourceTabNum">0</span></button>
       <button class="tab" data-tab="org" onclick="go('org')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 21V7l6-4 6 4v14M10 9h4M10 13h4M10 17h4"/></svg> Org Map</button>
       <button class="tab" data-tab="map" onclick="go('map')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v12M6 21a3 3 0 100-6 3 3 0 000 6zM18 9a3 3 0 100-6 3 3 0 000 6zM18 9c0 6-12 3-12 6"/></svg> Mapping</button>
+      <button class="tab" data-tab="saved" onclick="go('saved')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg> Saved <span class="num" id="savedTabNum">0</span></button>
       <button class="tab" data-tab="dash" onclick="go('dash')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg> Dashboard</button>
       <button class="tab" data-tab="set" onclick="go('set')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg> Settings</button>
     </div>
   </header>
 
-  <!-- ============ DATA TAB ============ -->
-  <section id="page-data">
+  <!-- hidden canonical stores (source of truth, persisted) -->
+  <textarea id="rosterInput" class="hidden"></textarea>
+  <textarea id="sourceInput" class="hidden"></textarea>
+  <select id="rosterOrgCol" class="hidden"></select>
+  <select id="rosterNameCol" class="hidden"></select>
+  <select id="rosterTLCol" class="hidden"></select>
+
+  <!-- ============ ROSTER PAGE ============ -->
+  <section id="page-roster">
     <div class="card" style="margin-bottom:16px">
       <h2 style="justify-content:space-between">
-        <span style="display:flex;align-items:center;gap:9px">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg>
-          Quick Links <span class="hint" style="margin:0;font-weight:400">— jump to your data-source systems</span>
-        </span>
+        <span style="display:flex;align-items:center;gap:9px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add to Roster</span>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <span class="switch"><input type="checkbox" id="mergeMode" checked onchange="dbSaveDebounced()"><span></span></span>
+          <span style="font-size:12px;font-weight:600;color:var(--muted)">Smart merge — skip existing &amp; show changes <span class="smarttag">KEEPS DATA</span></span>
+        </label>
+      </h2>
+      <div class="body dropzone" id="rosterDrop">
+        <div class="dropoverlay"><div class="inner"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Drop your roster file to add</div></div>
+        <div class="tpl">Template → <b>Organization Name</b> | <b>Agent Name</b> | <b>Team Leader</b> · also reads <code>VOLUME CAPTURE[...]</code> headers</div>
+        <textarea id="rosterAdd" style="min-height:110px" placeholder="Paste roster rows here (or drag an .xlsx/.csv onto this box), then click Add to table. Your existing roster below is kept."></textarea>
+        <div class="rowline">
+          <button class="btn sm primary" onclick="addPastedRoster()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add to table</button>
+          <button class="btn sm" onclick="document.getElementById('rosterFile').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Import file</button>
+          <span class="drophint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/></svg>or drag &amp; drop (.xlsx, .csv)</span>
+          <input type="file" id="rosterFile" accept=".xlsx,.csv,.txt,.tsv" class="hidden">
+          <button class="btn sm" onclick="loadSample()">Load sample</button>
+        </div>
+        <p class="hint">New rows are <b>merged</b> into your saved roster below — existing agents are skipped, changes are shown. Nothing is overwritten.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:#fafbfc">
+        <b style="font-size:13px">Roster Master List</b>
+        <span class="cnt" id="rosterTableCount">0</span>
+        <div class="search" style="flex:1;min-width:160px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="rosterSearch" placeholder="Search agent, org or team leader..." oninput="renderRosterTable()"></div>
+        <button class="btn sm" onclick="cleanRoster()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> Clean duplicates</button>
+        <button class="btn sm" onclick="exportRosterTable()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg> Export</button>
+        <button class="btn sm" style="color:var(--lo);border-color:#f0cfcf" onclick="clearRosterTable()">Clear all</button>
+      </div>
+      <div style="max-height:520px;overflow:auto">
+        <table>
+          <thead><tr><th style="width:44px">#</th><th>Agent Name</th><th>Organization</th><th style="width:180px">Team Leader</th><th style="width:44px"></th></tr></thead>
+          <tbody id="rosterTableBody"></tbody>
+        </table>
+        <div class="empty" id="rosterTableEmpty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><div>Your roster is empty. Add rows above — they'll be saved here and persist across sessions.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOURCE PAGE ============ -->
+  <section id="page-source" class="hidden">
+    <div class="card" style="margin-bottom:16px">
+      <h2 style="justify-content:space-between">
+        <span style="display:flex;align-items:center;gap:9px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg> Quick Links <span class="hint" style="margin:0;font-weight:400">— jump to your data-source systems</span></span>
         <button class="btn sm" onclick="openLink()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add link</button>
       </h2>
       <div class="body" id="linksBody">
         <div id="linksWrap" style="display:flex;flex-wrap:wrap;gap:10px"></div>
-        <div class="empty" id="linksEmpty" style="padding:26px 20px">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg>
+        <div class="empty" id="linksEmpty" style="padding:22px 20px">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></svg>
           <div>No quick links yet. Click <b>Add link</b> to save shortcuts to the systems where you extract data.</div>
         </div>
       </div>
     </div>
 
-    <div class="rowline" style="justify-content:flex-end;margin-bottom:12px">
-      <label style="display:flex;align-items:center;gap:9px;cursor:pointer">
-        <span class="switch"><input type="checkbox" id="mergeMode" checked onchange="dbSaveDebounced()"><span></span></span>
-        <span style="font-size:12px;font-weight:600;color:var(--muted)">Smart merge on import — skip existing &amp; show changes <span class="smarttag">INCREMENTAL</span></span>
-      </label>
-    </div>
-
-    <div class="grid2">
-      <div class="card">
-        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Roster (master list)</h2>
-        <div class="body dropzone" id="rosterDrop">
-          <div class="dropoverlay"><div class="inner"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Drop your roster file to import</div></div>
-          <div class="tpl">Template → <b>Organization Name</b> | <b>Agent Name</b> | <b>Team Leader</b> · also reads <code>VOLUME CAPTURE[...]</code> headers</div>
-          <label class="fld">Paste roster — one agent per line</label>
-          <textarea id="rosterInput" placeholder="Paste your roster (with VOLUME CAPTURE headers is fine), or drag an .xlsx/.csv here. Then click Clean data."></textarea>
-          <div class="rowline">
-            <button class="btn sm" onclick="document.getElementById('rosterFile').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Import file</button>
-            <span class="drophint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/></svg>or drag &amp; drop (.xlsx, .csv)</span>
-            <input type="file" id="rosterFile" accept=".xlsx,.csv,.txt,.tsv" class="hidden">
-            <button class="btn sm primary" onclick="cleanRoster()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg> Clean data</button>
-            <span class="hint" id="rosterCount" style="margin:0">0 names</span>
-          </div>
-          <div class="rowline">
-            <label class="hint" style="margin:0">Org</label><select id="rosterOrgCol" class="mini hidden"></select>
-            <label class="hint" style="margin:0">Agent</label><select id="rosterNameCol" class="mini hidden"></select>
-            <label class="hint" style="margin:0">Team Leader</label><select id="rosterTLCol" class="mini hidden"></select>
-          </div>
-          <p class="hint"><b>Clean data</b> removes duplicates (keeping the row that has a Team Leader) and auto-detects your columns.</p>
+    <div class="card" style="margin-bottom:16px">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add Processed Items</h2>
+      <div class="body dropzone" id="sourceDrop">
+        <div class="dropoverlay"><div class="inner"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Drop your source file to add</div></div>
+        <div class="tpl">Template → <b>Name</b> only (1 column)</div>
+        <textarea id="sourceAdd" style="min-height:110px" placeholder="Paste source agent names here (or drag an .xlsx/.csv onto this box), then click Add to table. Your existing items below are kept."></textarea>
+        <div class="rowline">
+          <button class="btn sm primary" onclick="addPastedSource()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add to table</button>
+          <button class="btn sm" onclick="document.getElementById('sourceFile').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Import file</button>
+          <span class="drophint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/></svg>or drag &amp; drop (.xlsx, .csv)</span>
+          <input type="file" id="sourceFile" accept=".xlsx,.csv,.txt,.tsv" class="hidden">
         </div>
-      </div>
-
-      <div class="card">
-        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="13" width="3" height="5"/></svg> Processed Items (source)</h2>
-        <div class="body dropzone" id="sourceDrop">
-          <div class="dropoverlay"><div class="inner"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Drop your source file to import</div></div>
-          <div class="tpl">Template → <b>Name</b> only (1 column)</div>
-          <label class="fld">Paste source agent names — one item per line</label>
-          <textarea id="sourceInput" placeholder="Amiel Ivan Famadico&#10;Ana Delos Santos&#10;Carla Lebita&#10;Alexandra Yap"></textarea>
-          <div class="rowline">
-            <button class="btn sm" onclick="document.getElementById('sourceFile').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Import file</button>
-            <span class="drophint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/></svg>or drag &amp; drop (.xlsx, .csv)</span>
-            <input type="file" id="sourceFile" accept=".xlsx,.csv,.txt,.tsv" class="hidden">
-            <span class="hint" id="sourceCount" style="margin:0">0 rows</span>
-          </div>
-          <p class="hint">Each line = one processed item. The app auto-counts items per agent, then maps that agent to your roster.</p>
-        </div>
+        <p class="hint">New names are <b>merged</b> into your saved items below — names already present are skipped. Nothing is overwritten.</p>
       </div>
     </div>
 
-    <div class="rowline" style="justify-content:flex-end;margin-top:18px">
-      <button class="btn ghost" onclick="loadSample()">Load sample data</button>
+    <div class="tablewrap" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:#fafbfc">
+        <b style="font-size:13px">Processed Items</b>
+        <span class="cnt" id="sourceTableCount">0</span>
+        <div class="search" style="flex:1;min-width:160px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="sourceSearch" placeholder="Search name..." oninput="renderSourceTable()"></div>
+        <button class="btn sm" onclick="exportSourceTable()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg> Export</button>
+        <button class="btn sm" style="color:var(--lo);border-color:#f0cfcf" onclick="clearSourceTable()">Clear all</button>
+      </div>
+      <div style="max-height:520px;overflow:auto">
+        <table>
+          <thead><tr><th style="width:44px">#</th><th>Agent Name</th><th style="width:90px">Items</th><th style="width:44px"></th></tr></thead>
+          <tbody id="sourceTableBody"></tbody>
+        </table>
+        <div class="empty" id="sourceTableEmpty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="13" width="3" height="5"/></svg><div>No processed items yet. Add names above — they'll be saved here and persist across sessions.</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2 style="justify-content:space-between">
+        <span style="display:flex;align-items:center;gap:9px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> Skipped Names <span class="badge dup" id="skipCount">0</span></span>
+        <span class="hint" style="margin:0;font-weight:400">Bot / non-agent names — excluded from mapping</span>
+      </h2>
+      <div class="body">
+        <div id="skipWrap" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <div class="empty" id="skipEmpty" style="padding:20px">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+          <div>No skipped names. On the <b>Mapping</b> tab, click the ⊘ icon next to any bot/non-agent name to skip it — it won't appear in mapping again.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rowline" style="justify-content:flex-end;margin-top:16px">
       <button class="btn primary" onclick="runMapping()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg> Auto-map agents</button>
     </div>
   </section>
 
   <!-- ============ ORG MAP TAB ============ -->
   <section id="page-org" class="hidden">
-    <div class="grid2">
-      <div class="card">
-        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M6 21V7l6-4 6 4v14M10 9h4M10 13h4M10 17h4"/></svg> Organization → Sub-Function</h2>
-        <div class="body dropzone" id="orgMapDrop">
-          <div class="dropoverlay"><div class="inner"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Drop your org-map file to import</div></div>
-          <div class="tpl">Template → <b>Organization Name</b> | <b>Sub-Function</b> (2 columns)</div>
-          <label class="fld">Paste your Org lookup — one per line</label>
-          <textarea id="orgMapInput" placeholder="M-L-NB ISSUE Processing&#9;Issue&#10;M-L-NB ARCDE-Kofax&#9;ARCDE&#10;M-L-NB RMCCME-Messaging And Email&#9;RMCCME"></textarea>
-          <div class="rowline">
-            <button class="btn sm" onclick="document.getElementById('orgMapFile').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Import file</button>
-            <span class="drophint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/></svg>or drag &amp; drop (.xlsx, .csv)</span>
-            <input type="file" id="orgMapFile" accept=".xlsx,.csv,.txt,.tsv" class="hidden">
-            <label class="hint" style="margin:0">Org col</label><select id="orgMapOrgCol" class="mini hidden"></select>
-            <label class="hint" style="margin:0">Sub-Func col</label><select id="orgMapSubCol" class="mini hidden"></select>
-            <span class="hint" id="orgMapCount" style="margin:0">0 entries</span>
-          </div>
-          <p class="hint">This lookup auto-fills <b>Sub-Function</b> for each agent based on their Organization from the roster.</p>
+    <!-- hidden canonical store -->
+    <textarea id="orgMapInput" class="hidden"></textarea>
+    <select id="orgMapOrgCol" class="hidden"></select>
+    <select id="orgMapSubCol" class="hidden"></select>
+    <span id="orgMapCount" class="hidden"></span>
+    <tbody id="orgMapBody" class="hidden"></tbody>
+    <div id="orgMapEmpty" class="hidden"></div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add Organization → Sub-Function</h2>
+      <div class="body dropzone" id="orgMapDrop">
+        <div class="dropoverlay"><div class="inner"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Drop your org-map file to add</div></div>
+        <div class="tpl">Template → <b>Organization Name</b> | <b>Sub-Function</b> (2 columns)</div>
+        <textarea id="orgAdd" style="min-height:110px" placeholder="Paste organization rows here (or drag an .xlsx/.csv onto this box), then click Add to table. Your existing mapping below is kept."></textarea>
+        <div class="rowline">
+          <button class="btn sm primary" onclick="addPastedOrg()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add to table</button>
+          <button class="btn sm" onclick="document.getElementById('orgMapFile').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg> Import file</button>
+          <span class="drophint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/></svg>or drag &amp; drop (.xlsx, .csv)</span>
+          <input type="file" id="orgMapFile" accept=".xlsx,.csv,.txt,.tsv" class="hidden">
+          <button class="btn sm" onclick="loadOrgSample()">Load sample</button>
         </div>
-      </div>
-      <div class="card">
-        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Loaded Org Lookup</h2>
-        <div class="body" style="padding:0">
-          <div class="tablewrap" style="border:0;box-shadow:none;border-radius:0">
-            <table><thead><tr><th>Organization Name</th><th style="width:130px">Sub-Function</th></tr></thead><tbody id="orgMapBody"></tbody></table>
-            <div class="empty" id="orgMapEmpty"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M6 21V7l6-4 6 4v14"/></svg><div>Paste your Organization &amp; Sub-Function list on the left.</div></div>
-          </div>
-        </div>
+        <p class="hint">New rows are <b>merged</b> into your saved mapping below — existing organizations are skipped, Sub-Function changes are shown. Nothing is overwritten.</p>
       </div>
     </div>
-    <div class="rowline" style="justify-content:space-between;margin-top:18px">
-      <button class="btn ghost" onclick="loadOrgSample()">Load sample org list</button>
-      <button class="btn primary" onclick="applyOrgMap()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg> Apply &amp; go to Mapping</button>
+
+    <div class="tablewrap">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:#fafbfc">
+        <b style="font-size:13px">Organization Mapping</b>
+        <span class="cnt" id="orgTableCount">0</span>
+        <div class="search" style="flex:1;min-width:160px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="orgSearch" placeholder="Search organization or sub-function..." oninput="renderOrgTable()"></div>
+        <button class="btn sm" onclick="exportOrgTable()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg> Export</button>
+        <button class="btn sm" style="color:var(--lo);border-color:#f0cfcf" onclick="clearOrgTable()">Clear all</button>
+      </div>
+      <div style="max-height:520px;overflow:auto">
+        <table>
+          <thead><tr><th style="width:44px">#</th><th>Organization Name</th><th style="width:160px">Sub-Function</th><th style="width:44px"></th></tr></thead>
+          <tbody id="orgTableBody"></tbody>
+        </table>
+        <div class="empty" id="orgTableEmpty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M6 21V7l6-4 6 4v14"/></svg><div>No organization mapping yet. Add rows above — they'll be saved here and persist across sessions.</div></div>
+      </div>
     </div>
   </section>
 
@@ -286,6 +341,7 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
       </div>
       <button class="btn sm" onclick="acceptAll('hi')">Accept matched</button>
       <button class="btn sm" onclick="acceptAll('med')">Accept suggested</button>
+      <button class="btn sm" onclick="saveMappingsNow()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg> Save mapping</button>
       <button class="btn sm primary" onclick="exportCSV()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg> Export CSV</button>
     </div>
     <div class="tablewrap">
@@ -300,6 +356,37 @@ code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
       <div class="empty" id="mapEmpty"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v12M6 21a3 3 0 100-6 3 3 0 000 6zM18 9a3 3 0 100-6 3 3 0 000 6zM18 9c0 6-12 3-12 6"/></svg><div>No mapping yet. Add data in the <b>Data</b> tab and run <b>Auto-map</b>.</div></div>
     </div>
     <datalist id="rosterList"></datalist>
+  </section>
+
+  <!-- ============ SAVED MAPPINGS PAGE ============ -->
+  <section id="page-saved" class="hidden">
+    <div class="card" style="margin-bottom:16px">
+      <div class="body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        <div style="flex:1;min-width:200px">
+          <div style="font-weight:650;font-size:14px">Saved Mappings</div>
+          <div class="hint" style="margin:0">Confirmed source→roster decisions. On every Auto-map, these are <b>applied automatically</b> — already-mapped agents are skipped from review.</div>
+        </div>
+        <button class="btn sm" onclick="go('map')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Go to Mapping</button>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:#fafbfc">
+        <b style="font-size:13px">Saved Mapping Table</b>
+        <span class="cnt" id="savedTableCount">0</span>
+        <div class="search" style="flex:1;min-width:160px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="savedSearch" placeholder="Search source or roster name..." oninput="renderSavedTable()"></div>
+        <button class="btn sm" onclick="exportSaved()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg> Export</button>
+        <button class="btn sm" style="color:var(--lo);border-color:#f0cfcf" onclick="clearSaved()">Clear all</button>
+      </div>
+      <div style="max-height:560px;overflow:auto">
+        <table>
+          <thead><tr><th style="width:44px">#</th><th>Source Agent</th><th>Roster Name</th><th style="width:150px">Organization</th><th style="width:110px">Sub-Function</th><th style="width:44px"></th></tr></thead>
+          <tbody id="savedTableBody"></tbody>
+        </table>
+        <div class="empty" id="savedTableEmpty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg><div>No saved mappings yet. On the <b>Mapping</b> tab, confirm your matches then click <b>Save mapping</b>.</div></div>
+      </div>
+    </div>
   </section>
 
   <!-- ============ DASHBOARD TAB ============ -->
@@ -443,7 +530,7 @@ function dbSave(){
       roster:val('rosterInput'), source:val('sourceInput'),
       rosterOrgCol:val('rosterOrgCol'), rosterNameCol:val('rosterNameCol'), rosterTLCol:val('rosterTLCol'),
       orgMap:val('orgMapInput'), orgMapOrgCol:val('orgMapOrgCol'), orgMapSubCol:val('orgMapSubCol'),
-      quickLinks, mergeMode:(el('mergeMode')?el('mergeMode').checked:true), settings, savedAt:new Date().toISOString()
+      quickLinks, savedMappings, skipList, mergeMode:(el('mergeMode')?el('mergeMode').checked:true), settings, savedAt:new Date().toISOString()
     };
     localStorage.setItem(DB_KEY, JSON.stringify(data));
     dbStatus(data.savedAt);
@@ -459,6 +546,8 @@ function dbLoad(){
     if(d.orgMap) el('orgMapInput').value=d.orgMap;
     if(d.settings) Object.assign(settings,d.settings);
     if(Array.isArray(d.quickLinks)) quickLinks=d.quickLinks;
+    if(Array.isArray(d.savedMappings)) savedMappings=d.savedMappings;
+    if(Array.isArray(d.skipList)) skipList=d.skipList;
     if(el('mergeMode') && typeof d.mergeMode==='boolean') el('mergeMode').checked=d.mergeMode;
     refreshCounts(); refreshOrgMapCounts();
     setSel('rosterOrgCol',d.rosterOrgCol); setSel('rosterNameCol',d.rosterNameCol); setSel('rosterTLCol',d.rosterTLCol);
@@ -502,6 +591,10 @@ function dbImportBackup(file){
 const settings={ hi:0.90, med:0.72, smart:true };
 let quickLinks=[];
 let linkEditIdx=-1;
+let savedMappings=[];   // [{src, value, org}] confirmed source→roster memory
+let skipList=[];        // [srcNameLower] bot / non-agent names to exclude from mapping
+function savedMap(){ const m=new Map(); savedMappings.forEach(s=>m.set(s.src.toLowerCase(),s)); return m; }
+function isSkipped(name){ return skipList.includes((name||'').toLowerCase()); }
 let roster=[];   // [{raw, org, tl, first, last, tokens}]
 let orgMap={};   // normalized org -> sub-function
 let orgMapDisplay=[];
@@ -692,11 +785,21 @@ function runMapping(){
   if(!roster.length){ toast('Add roster names first'); return; }
 
   const agg={};
-  val('sourceInput').split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).forEach(name=>{ name=name.trim(); if(name) agg[name]=(agg[name]||0)+1; });
+  parseSourceTable(val('sourceInput')).forEach(r=>{ agg[r.name]=(agg[r.name]||0)+r.count; });
   if(!Object.keys(agg).length){ toast('Add source agent names first'); return; }
 
-  mappings=Object.keys(agg).map(src=>{
+  const sMap=savedMap();
+  let skippedCount=0, savedApplied=0;
+  mappings=Object.keys(agg).filter(src=>{ if(isSkipped(src)){ skippedCount++; return false; } return true; }).map(src=>{
     const p=parseName(src,'','');
+    // already-mapped memory → auto-apply, no review needed
+    const sv=sMap.get(src.toLowerCase());
+    if(sv && roster.some(r=>r.raw===sv.value)){
+      savedApplied++;
+      return { src, srcParsed:p, count:agg[src], suggestions:computeSuggestions(p),
+        value:sv.value, org:sv.org||pickDefaultOrg(sv.value), score:1, tier:'saved',
+        note:'From saved mappings', noteCls:'smart', verified:true, saved:true };
+    }
     const sug=computeSuggestions(p);
     const best=sug[0]||{score:0,raw:'',org:'',tl:'',ros:null};
     const tier=tierOf(best.score);
@@ -706,12 +809,17 @@ function runMapping(){
     if(value && orgsFor(value).length>1) note={txt:'In '+orgsFor(value).length+' organizations — pick one', cls:'warn'};
     return { src, srcParsed:p, count:agg[src], suggestions:sug,
       value, org, score:best.score, tier,
-      note:note.txt, noteCls:note.cls, verified:false };
-  }).sort((a,b)=> a.tier===b.tier ? b.count-a.count : ({lo:0,med:1,hi:2})[a.tier]-({lo:0,med:1,hi:2})[b.tier]);
+      note:note.txt, noteCls:note.cls, verified:false, saved:false };
+  }).sort((a,b)=> a.tier===b.tier ? b.count-a.count : (({saved:3,hi:2,med:1,lo:0})[a.tier]||0)-(({saved:3,hi:2,med:1,lo:0})[b.tier]||0)*-1 || 0);
+  // stable-ish sort: review first, saved last
+  mappings.sort((a,b)=>{ const rank={lo:0,med:1,hi:2,saved:3}; return (rank[a.tier]-rank[b.tier]) || (b.count-a.count); });
 
   buildOrgMap(); buildRosterDatalist(); buildOrgFilter();
   go('map'); renderTable(); renderStats();
-  toast('Mapped '+mappings.length+' agents'+(settings.smart?' (smart-rules on)':''));
+  let msg='Mapped '+mappings.length+' agents';
+  if(savedApplied) msg+=' · '+savedApplied+' from saved';
+  if(skippedCount) msg+=' · '+skippedCount+' skipped';
+  toast(msg);
 }
 
 /* ============================================================ COLUMN / FILE HELPERS */
@@ -731,33 +839,27 @@ function fillCol(id, header, def, withNone){
 }
 function refreshCounts(){
   const rt=val('rosterInput'), st=val('sourceInput');
-  el('rosterCount').textContent=rt.split('\n').filter(l=>l.trim()).length+' names';
-  el('sourceCount').textContent=st.split('\n').filter(l=>l.trim()).length+' rows';
   rosterColumns=detectColumns(rt);
   const first=rt.split('\n').find(l=>l.trim())||'';
   const header=splitCells(first);
-  const oSel=el('rosterOrgCol'), nSel=el('rosterNameCol'), tSel=el('rosterTLCol');
-  if(rosterColumns>1){
-    oSel.classList.remove('hidden'); nSel.classList.remove('hidden'); tSel.classList.remove('hidden');
-    let od=0,nd=Math.min(1,rosterColumns-1),td=rosterColumns>2?2:'';
-    if(isHeaderLine(first)){ const d=detectRosterCols(header); if(d.orgIdx>=0)od=d.orgIdx; if(d.nameIdx>=0)nd=d.nameIdx; if(d.tlIdx>=0)td=d.tlIdx; }
-    fillCol('rosterOrgCol', header, od, false);
-    fillCol('rosterNameCol', header, nd, false);
-    fillCol('rosterTLCol', header, td, true);
-  } else { oSel.classList.add('hidden'); nSel.classList.add('hidden'); tSel.classList.add('hidden'); }
+  let od=0,nd=Math.min(1,rosterColumns-1),td=rosterColumns>2?2:'';
+  if(isHeaderLine(first)){ const d=detectRosterCols(header); if(d.orgIdx>=0)od=d.orgIdx; if(d.nameIdx>=0)nd=d.nameIdx; if(d.tlIdx>=0)td=d.tlIdx; }
+  if(el('rosterOrgCol')){ fillCol('rosterOrgCol', header.length?header:['a'], od, false); fillCol('rosterNameCol', header.length?header:['a','b'], nd, false); fillCol('rosterTLCol', header.length?header:['a','b','c'], td, true); }
+  // tab counters
+  const rN=normalizeRosterRows(rt).length;
+  const sT=parseSourceTable(st);
+  const sNames=sT.length, sItems=sT.reduce((a,x)=>a+x.count,0);
+  if(el('rosterTabNum')) el('rosterTabNum').textContent=rN;
+  if(el('sourceTabNum')) el('sourceTabNum').textContent=sNames;
+  renderRosterTable(); renderSourceTable();
 }
 function refreshOrgMapCounts(){
   const txt=val('orgMapInput');
-  el('orgMapCount').textContent=txt.split('\n').filter(l=>l.trim()).length+' entries';
+  if(el('orgMapCount')) el('orgMapCount').textContent=txt.split('\n').filter(l=>l.trim()).length+' entries';
   orgMapColumns=detectColumns(txt);
   const header=splitCells(txt.split('\n').find(l=>l.trim())||'');
-  const oSel=el('orgMapOrgCol'), sSel=el('orgMapSubCol');
-  if(orgMapColumns>1){
-    oSel.classList.remove('hidden'); sSel.classList.remove('hidden');
-    fillCol('orgMapOrgCol', header, 0, false);
-    fillCol('orgMapSubCol', header, Math.min(1,orgMapColumns-1), true);
-  } else { oSel.classList.add('hidden'); sSel.classList.add('hidden'); }
-  renderOrgMap();
+  if(el('orgMapOrgCol') && orgMapColumns>1){ fillCol('orgMapOrgCol', header, 0, false); fillCol('orgMapSubCol', header, Math.min(1,orgMapColumns-1), true); }
+  renderOrgMap(); renderOrgTable();
 }
 
 /* ============================================================ SMART MERGE (incremental import + diff) */
@@ -796,15 +898,34 @@ function mergeRoster(rawText){
   setSel('rosterOrgCol','0'); setSel('rosterNameCol','1'); setSel('rosterTLCol','2');
   return {kind:'Roster', unit:'agents', added, ignored, changed, total:map.size, addedList, changedList};
 }
+/* source canonical format: one "name<TAB>count" per line */
+function parseSourceTable(text){
+  const map=new Map(); const order=[];
+  (text||'').split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim()).forEach(line=>{
+    const c=splitCells(line);
+    const name=(c[0]||'').trim(); if(!name) return;
+    let cnt=1; if(c.length>1){ const n=parseInt((c[1]||'').replace(/[^0-9\-]/g,''),10); cnt=isNaN(n)?1:n; }
+    const k=name.toLowerCase();
+    if(!map.has(k)){ map.set(k,{name,count:cnt}); order.push(k); }
+    else map.get(k).count+=cnt;   // legacy: aggregate duplicate name lines
+  });
+  return order.map(k=>map.get(k));
+}
+function sourceTableToText(rows){ return rows.map(r=>r.name+'\t'+r.count).join('\n'); }
 function mergeSource(rawText){
-  const existing=normalizeSourceNames(val('sourceInput'));
-  const incoming=normalizeSourceNames(rawText);
-  const seen=new Map(); const order=[];
-  existing.forEach(n=>{ const k=n.toLowerCase(); if(!seen.has(k)){ seen.set(k,n); order.push(k); } });
+  const existing=parseSourceTable(val('sourceInput'));
+  const map=new Map(); const order=[];
+  existing.forEach(r=>{ const k=r.name.toLowerCase(); if(!map.has(k)){ map.set(k,{...r}); order.push(k); } });
+  // aggregate incoming raw names (one line per processed item) into counts
+  const incCounts=new Map(); const incNames=new Map();
+  normalizeSourceNames(rawText).forEach(n=>{ const k=n.toLowerCase(); incCounts.set(k,(incCounts.get(k)||0)+1); if(!incNames.has(k)) incNames.set(k,n); });
   let added=0, ignored=0; const addedList=[];
-  incoming.forEach(n=>{ const k=n.toLowerCase(); if(!seen.has(k)){ seen.set(k,n); order.push(k); added++; addedList.push(n); } else ignored++; });
-  el('sourceInput').value=order.map(k=>seen.get(k)).join('\n');
-  return {kind:'Processed Items', unit:'names', added, ignored, changed:0, total:seen.size, addedList, changedList:[]};
+  incCounts.forEach((cnt,k)=>{
+    if(!map.has(k)){ map.set(k,{name:incNames.get(k), count:cnt}); order.push(k); added++; addedList.push(incNames.get(k)+(cnt>1?'  ('+cnt+' items)':'')); }
+    else ignored++;   // already existing → skip (keeps existing count)
+  });
+  el('sourceInput').value=sourceTableToText(order.map(k=>map.get(k)));
+  return {kind:'Processed Items', unit:'names', added, ignored, changed:0, total:map.size, addedList, changedList:[]};
 }
 function mergeOrg(rawText){
   const existing=normalizeOrgRows(val('orgMapInput'));
@@ -978,7 +1099,7 @@ function renderOrgMap(){
 function applyOrgMap(){
   buildOrgMap();
   if(mappings.length){ renderTable(); toast('Applied '+orgMapDisplay.length+' org rules'); go('map'); }
-  else { toast('Saved '+orgMapDisplay.length+' org rules — now add data & auto-map'); go('data'); }
+  else { toast('Saved '+orgMapDisplay.length+' org rules'); renderOrgTable(); }
 }
 
 /* ============================================================ RENDER MAP */
@@ -989,7 +1110,7 @@ function buildOrgFilter(){
   sel.innerHTML='<option value="">All organizations</option>'+orgs.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('');
   sel.classList.toggle('hidden', orgs.length===0);
 }
-function badge(tier){ const label=tier==='hi'?'Matched':tier==='med'?'Suggested':'Review'; return '<span class="badge '+tier+'"><span class="dot '+tier+'"></span>'+label+'</span>'; }
+function badge(tier){ const map={hi:'Matched',med:'Suggested',lo:'Review',saved:'Saved'}; const cls=tier==='saved'?'hi':tier; return '<span class="badge '+cls+'"><span class="dot '+cls+'"></span>'+(map[tier]||'Review')+'</span>'; }
 function renderTable(){
   const q=(val('searchBox')||'').toLowerCase();
   const orgF=val('orgFilter');
@@ -1018,9 +1139,10 @@ function renderTable(){
     const orgCell = multi
       ? '<select class="mini" style="max-width:150px" onchange="setOrg('+gi+',this.value)">'+orgOpts.map(o=>'<option value="'+esc(o)+'"'+(normOrg(o)===normOrg(org)?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'
       : (org?'<span class="orgtag">'+esc(org)+'</span>':'<span class="org">—</span>');
+    const skipBtn='<button class="iconbtn" title="Skip this name (bot / non-agent) — hide from mapping" style="border:0;background:transparent;color:var(--muted);width:22px;height:22px;border-radius:6px;cursor:pointer;vertical-align:middle;margin-left:4px" onclick="skipName('+gi+')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></button>';
     return '<tr class="'+(m.tier==='lo'?'rev':'')+'">'
       +'<td><input type="checkbox" class="chk" '+(m.verified?'checked':'')+' onchange="setVerified('+gi+',this.checked)"></td>'
-      +'<td><div class="srcname">'+esc(m.src)+'</div>'+(m.note?'<div class="note '+m.noteCls+'">'+esc(m.note)+'</div>':'')+'</td>'
+      +'<td><div class="srcname">'+esc(m.src)+skipBtn+'</div>'+(m.note?'<div class="note '+m.noteCls+'">'+esc(m.note)+'</div>':'')+'</td>'
       +'<td><span class="cnt">'+m.count+'</span></td>'
       +'<td><div class="combo">'+input+(dup?'<span class="badge dup" title="Used by more than one source">dup</span>':'')+'</div></td>'
       +'<td>'+orgCell+(multi?'<span class="badge dup" title="Agent works in multiple organizations" style="margin-left:6px">'+orgOpts.length+' orgs</span>':'')+'</td>'
@@ -1036,7 +1158,7 @@ function renderStats(){
   const lo=mappings.filter(m=>m.tier==='lo').length;
   el('stTotal').textContent=mappings.length; el('stHi').textContent=hi; el('stMed').textContent=med; el('stLo').textContent=lo;
   el('stItems').textContent=mappings.reduce((s,m)=>s+m.count,0);
-  el('tabNum').textContent=mappings.length||1;
+  if(el('tabNum')) el('tabNum').textContent=mappings.length||1;
 }
 
 /* ============================================================ DASHBOARD */
@@ -1102,6 +1224,79 @@ function toggleVerifyAll(c){
   renderTable();
 }
 
+/* ============================================================ SKIP (bot / non-agent names) */
+function skipName(i){
+  const m=mappings[i]; if(!m) return;
+  const k=m.src.toLowerCase();
+  if(!skipList.includes(k)) skipList.push(k);
+  mappings.splice(i,1);
+  dbSave(); renderTable(); renderStats(); dashLive(); renderSkipList();
+  toast('"'+m.src+'" skipped — it won\u2019t appear in mapping');
+}
+function unskipName(k){
+  skipList=skipList.filter(x=>x!==k);
+  dbSave(); renderSkipList();
+  toast('Un-skipped — it will map again next run');
+}
+function renderSkipList(){
+  const wrap=el('skipWrap'); if(!wrap) return;
+  el('skipEmpty').classList.toggle('hidden', skipList.length>0);
+  if(el('skipCount')) el('skipCount').textContent=skipList.length;
+  wrap.innerHTML=skipList.map(k=>'<span class="lchip" style="padding:6px 8px 6px 12px"><span class="ltxt" style="font-weight:600">'+esc(k)+'</span><button class="iconbtn" title="Un-skip" style="border:0;background:transparent;color:var(--muted);width:22px;height:22px;border-radius:6px;cursor:pointer" onclick="unskipName(\''+esc(k).replace(/'/g,"\\'")+'\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></span>').join('');
+}
+
+/* ============================================================ SAVED MAPPINGS */
+function saveMappingsNow(){
+  if(!mappings.length){ toast('Nothing to save yet'); return; }
+  const idx=new Map(); savedMappings.forEach((s,i)=>idx.set(s.src.toLowerCase(),i));
+  let added=0, updated=0;
+  mappings.forEach(m=>{
+    if(!m.value || !roster.some(r=>r.raw===m.value)) return;   // only valid, mapped rows
+    const rec={src:m.src, value:m.value, org:mOrg(m)};
+    const k=m.src.toLowerCase();
+    if(idx.has(k)){ const ex=savedMappings[idx.get(k)]; if(ex.value!==rec.value||ex.org!==rec.org){ savedMappings[idx.get(k)]=rec; updated++; } }
+    else { savedMappings.push(rec); idx.set(k,savedMappings.length-1); added++; m.saved=true; m.tier='saved'; m.note='From saved mappings'; m.noteCls='smart'; }
+  });
+  dbSave(); renderTable(); renderStats(); renderSavedTable();
+  toast('Saved: '+added+' new'+(updated?' · '+updated+' updated':'')+' · '+savedMappings.length+' total');
+}
+function renderSavedTable(){
+  const body=el('savedTableBody'); if(!body) return;
+  const q=(val('savedSearch')||'').toLowerCase();
+  const shown=savedMappings.map((s,i)=>({s,i})).filter(o=>{ if(!q) return true; return (o.s.src+' '+o.s.value+' '+(o.s.org||'')).toLowerCase().includes(q); });
+  if(el('savedTableCount')) el('savedTableCount').textContent=savedMappings.length;
+  if(el('savedTabNum')) el('savedTabNum').textContent=savedMappings.length;
+  el('savedTableEmpty').classList.toggle('hidden', savedMappings.length>0);
+  body.innerHTML=shown.map(o=>{
+    const s=o.s; const sf=subFunctionOf(s.org);
+    return '<tr><td class="org">'+(o.i+1)+'</td>'
+      +'<td class="srcname">'+esc(s.src)+'</td>'
+      +'<td>'+esc(s.value)+'</td>'
+      +'<td>'+(s.org?'<span class="orgtag">'+esc(s.org)+'</span>':'<span class="org">—</span>')+'</td>'
+      +'<td>'+(sf?'<span class="orgtag" style="background:#eef2ff;color:#4338ca">'+esc(sf)+'</span>':'<span class="org">—</span>')+'</td>'
+      +'<td><button class="iconbtn del" title="Remove saved mapping" style="border:0;background:transparent;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer" onclick="delSavedRow('+o.i+')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></td></tr>';
+  }).join('');
+}
+function delSavedRow(i){
+  if(i<0||i>=savedMappings.length) return;
+  const s=savedMappings[i]; savedMappings.splice(i,1);
+  dbSave(); renderSavedTable();
+  toast('Removed saved mapping for '+s.src);
+}
+function clearSaved(){
+  if(!savedMappings.length){ toast('No saved mappings'); return; }
+  if(!confirm('Clear ALL saved mappings? This cannot be undone.')) return;
+  savedMappings=[]; dbSave(); renderSavedTable(); toast('Saved mappings cleared');
+}
+function exportSaved(){
+  if(!savedMappings.length){ toast('No saved mappings'); return; }
+  const head=['Source Agent','Roster Name','Organization','Sub-Function'];
+  const csv=[head,...savedMappings.map(s=>[s.src,s.value,s.org||'',subFunctionOf(s.org)])].map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='saved-mappings.csv'; a.click();
+  toast('Exported saved-mappings.csv');
+}
+
 /* ============================================================ EXPORT */
 function exportCSV(){
   if(!mappings.length){ toast('Nothing to export'); return; }
@@ -1157,8 +1352,144 @@ function deleteLink(i){
   quickLinks.splice(i,1); renderLinks(); dbSave(); toast('Link deleted');
 }
 
+/* ============================================================ ROSTER & SOURCE TABLES */
+function addPastedRoster(){
+  const txt=val('rosterAdd').trim();
+  if(!txt){ toast('Paste some roster rows first'); return; }
+  applyImport('rosterInput', txt, refreshCounts, null);
+  el('rosterAdd').value='';
+}
+function addPastedSource(){
+  const txt=val('sourceAdd').trim();
+  if(!txt){ toast('Paste some names first'); return; }
+  applyImport('sourceInput', txt, refreshCounts, null);
+  el('sourceAdd').value='';
+}
+function addPastedOrg(){
+  const txt=val('orgAdd').trim();
+  if(!txt){ toast('Paste some organization rows first'); return; }
+  applyImport('orgMapInput', txt, refreshOrgMapCounts, null);
+  el('orgAdd').value='';
+}
+function renderOrgTable(){
+  buildOrgMap();
+  const body=el('orgTableBody'); if(!body) return;
+  const q=(val('orgSearch')||'').toLowerCase();
+  const shown=orgMapDisplay.map((r,i)=>({r,i})).filter(o=>{ if(!q) return true; return (o.r.org+' '+o.r.sub).toLowerCase().includes(q); });
+  if(el('orgTableCount')) el('orgTableCount').textContent=orgMapDisplay.length;
+  if(el('orgTabNum')) el('orgTabNum').textContent=orgMapDisplay.length;
+  el('orgTableEmpty').classList.toggle('hidden', orgMapDisplay.length>0);
+  body.innerHTML=shown.map(o=>{
+    const r=o.r;
+    return '<tr><td class="org">'+(o.i+1)+'</td>'
+      +'<td>'+esc(r.org)+'</td>'
+      +'<td>'+(r.sub?'<span class="orgtag" style="background:#eef2ff;color:#4338ca">'+esc(r.sub)+'</span>':'<span class="org">—</span>')+'</td>'
+      +'<td><button class="iconbtn del" title="Delete row" style="border:0;background:transparent;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer" onclick="delOrgRow('+o.i+')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></td></tr>';
+  }).join('');
+}
+function delOrgRow(i){
+  buildOrgMap();
+  if(i<0||i>=orgMapDisplay.length) return;
+  const r=orgMapDisplay[i]; orgMapDisplay.splice(i,1);
+  el('orgMapInput').value=orgMapDisplay.map(x=>[x.org,x.sub].join('\t')).join('\n');
+  dbSave(); refreshOrgMapCounts(); renderOrgTable();
+  toast('Removed '+r.org);
+}
+function clearOrgTable(){
+  if(!val('orgMapInput').trim()){ toast('Org mapping already empty'); return; }
+  if(!confirm('Clear the entire organization mapping? This cannot be undone.')) return;
+  el('orgMapInput').value=''; dbSave(); refreshOrgMapCounts(); renderOrgTable(); toast('Organization mapping cleared');
+}
+function exportOrgTable(){
+  buildOrgMap();
+  if(!orgMapDisplay.length){ toast('Org mapping is empty'); return; }
+  const head=['Organization Name','Sub-Function'];
+  const csv=[head,...orgMapDisplay.map(r=>[r.org,r.sub])].map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='organization-mapping.csv'; a.click();
+  toast('Exported organization-mapping.csv');
+}
+function renderRosterTable(){
+  const body=el('rosterTableBody'); if(!body) return;
+  const rows=normalizeRosterRows(val('rosterInput'));
+  const q=(val('rosterSearch')||'').toLowerCase();
+  const shown=rows.map((r,i)=>({r,i})).filter(o=>{ if(!q) return true; return (o.r.name+' '+o.r.org+' '+o.r.tl).toLowerCase().includes(q); });
+  if(el('rosterTableCount')) el('rosterTableCount').textContent=rows.length;
+  if(el('rosterTabNum')) el('rosterTabNum').textContent=rows.length;
+  el('rosterTableEmpty').classList.toggle('hidden', rows.length>0);
+  body.innerHTML=shown.map(o=>{
+    const r=o.r;
+    return '<tr><td class="org">'+(o.i+1)+'</td>'
+      +'<td class="srcname">'+esc(r.name)+'</td>'
+      +'<td>'+(r.org?'<span class="orgtag">'+esc(r.org)+'</span>':'<span class="org">—</span>')+'</td>'
+      +'<td>'+(r.tl?esc(r.tl):'<span class="org">—</span>')+'</td>'
+      +'<td><button class="iconbtn del" title="Delete row" style="border:0;background:transparent;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer" onclick="delRosterRow('+o.i+')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></td></tr>';
+  }).join('');
+}
+function delRosterRow(i){
+  const rows=normalizeRosterRows(val('rosterInput'));
+  if(i<0||i>=rows.length) return;
+  const r=rows[i];
+  rows.splice(i,1);
+  el('rosterInput').value=rows.map(x=>[x.org,x.name,x.tl].join('\t')).join('\n');
+  dbSave(); refreshCounts();
+  toast('Removed '+r.name);
+}
+function clearRosterTable(){
+  if(!val('rosterInput').trim()){ toast('Roster is already empty'); return; }
+  if(!confirm('Clear the entire roster master list? This cannot be undone.')) return;
+  el('rosterInput').value=''; dbSave(); refreshCounts(); toast('Roster cleared');
+}
+function exportRosterTable(){
+  const rows=normalizeRosterRows(val('rosterInput'));
+  if(!rows.length){ toast('Roster is empty'); return; }
+  const head=['Organization Name','Agent Name','Team Leader'];
+  const csv=[head,...rows.map(r=>[r.org,r.name,r.tl])].map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='roster-master.csv'; a.click();
+  toast('Exported roster-master.csv');
+}
+function renderSourceTable(){
+  const body=el('sourceTableBody'); if(!body) return;
+  const rows=parseSourceTable(val('sourceInput'));
+  const q=(val('sourceSearch')||'').toLowerCase();
+  const shown=rows.map((r,i)=>({r,i})).filter(o=>{ if(!q) return true; return o.r.name.toLowerCase().includes(q); });
+  const totalItems=rows.reduce((a,x)=>a+x.count,0);
+  if(el('sourceTableCount')) el('sourceTableCount').textContent=rows.length+' names · '+totalItems+' items';
+  if(el('sourceTabNum')) el('sourceTabNum').textContent=rows.length;
+  el('sourceTableEmpty').classList.toggle('hidden', rows.length>0);
+  body.innerHTML=shown.map(o=>{
+    const r=o.r;
+    return '<tr><td class="org">'+(o.i+1)+'</td>'
+      +'<td class="srcname">'+esc(r.name)+'</td>'
+      +'<td><span class="cnt">'+r.count+'</span></td>'
+      +'<td><button class="iconbtn del" title="Delete row" style="border:0;background:transparent;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer" onclick="delSourceRow('+o.i+')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></td></tr>';
+  }).join('');
+}
+function delSourceRow(i){
+  const rows=parseSourceTable(val('sourceInput'));
+  if(i<0||i>=rows.length) return;
+  const r=rows[i]; rows.splice(i,1);
+  el('sourceInput').value=sourceTableToText(rows);
+  dbSave(); refreshCounts(); toast('Removed '+r.name);
+}
+function clearSourceTable(){
+  if(!val('sourceInput').trim()){ toast('Processed items already empty'); return; }
+  if(!confirm('Clear all processed items? This cannot be undone.')) return;
+  el('sourceInput').value=''; dbSave(); refreshCounts(); toast('Processed items cleared');
+}
+function exportSourceTable(){
+  const rows=parseSourceTable(val('sourceInput'));
+  if(!rows.length){ toast('No processed items'); return; }
+  const head=['Agent Name','Items'];
+  const csv=[head,...rows.map(r=>[r.name,r.count])].map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='processed-items.csv'; a.click();
+  toast('Exported processed-items.csv');
+}
+
 /* ============================================================ PLUMBING */
-function go(tab){ ['data','org','map','dash','set'].forEach(t=>el('page-'+t).classList.toggle('hidden',t!==tab)); document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab)); if(tab==='dash') renderDashboard(); }
+function go(tab){ ['roster','source','org','map','saved','dash','set'].forEach(t=>el('page-'+t).classList.toggle('hidden',t!==tab)); document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab)); if(tab==='dash') renderDashboard(); if(tab==='roster') renderRosterTable(); if(tab==='source'){ renderSourceTable(); renderSkipList(); } if(tab==='org') renderOrgTable(); if(tab==='saved') renderSavedTable(); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 let tT;
 function toast(msg){ const t=el('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -1212,7 +1543,7 @@ function init(){
   el('orgMapInput').addEventListener('input',()=>{refreshOrgMapCounts();dbSaveDebounced();});
   ['rosterOrgCol','rosterNameCol','rosterTLCol','orgMapOrgCol','orgMapSubCol'].forEach(id=>{const e=el(id);if(e)e.addEventListener('change',dbSaveDebounced);});
   if(!dbLoad()){ refreshCounts(); refreshOrgMapCounts(); }
-  renderLinks();
+  renderLinks(); renderSavedTable(); renderSkipList(); renderOrgTable();
 }
 init();
 
